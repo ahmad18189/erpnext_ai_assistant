@@ -531,7 +531,7 @@ def _list_link(doctype: str, filters: list, label: str, lang: str) -> str:
 	from urllib.parse import urlencode
 
 	simple = {row[1]: row[3] for row in filters if isinstance(row, (list, tuple)) and len(row) == 4 and row[2] == "=" and isinstance(row[3], (str, int))}
-	path = "/desk/" + frappe.scrub(doctype).replace("_", "-")
+	path = "/app/" + frappe.scrub(doctype).replace("_", "-")  # Frappe 15 Desk
 	if simple:
 		path += "?" + urlencode(simple)
 	text = f"افتح قائمة {label}" if lang == "ar" else f"Open the {label} list"

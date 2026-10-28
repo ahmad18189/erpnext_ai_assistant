@@ -35,6 +35,17 @@ ASSET_VERSION = _asset_version()
 app_include_js = [f"/assets/erpnext_ai_assistant/js/assistant/{name}.js?v={ASSET_VERSION}" for name in PANEL_FILES]
 app_include_css = [f"/assets/erpnext_ai_assistant/css/erpnext_ai_assistant.bundle.css?v={ASSET_VERSION}"]
 
+# Frappe v15 apps screen. Desk routes are /app, not /desk.
+add_to_apps_screen = [
+	{
+		"name": "erpnext_ai_assistant",
+		"logo": "/assets/erpnext_ai_assistant/images/erp-ai-logo.svg",
+		"title": "The ERPNext-AI-Assistant",
+		"route": "/app/the-erpnext-ai-assistant",
+		"has_permission": "erpnext_ai_assistant.api.chat.has_app_permission",
+	}
+]
+
 after_migrate = ["erpnext_ai_assistant.install.after_migrate"]
 after_install = ["erpnext_ai_assistant.install.after_install"]
 
