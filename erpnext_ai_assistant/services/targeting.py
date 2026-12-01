@@ -742,7 +742,15 @@ def _query_filters(doctype: str, plan: dict, text: str | None, lang: str):
 
 # (words, docstatus, status option, English note, Arabic note). Longer phrases first: "غير مدفوعه" before "مدفوعه".
 _STATE_WORDS = (
-	(("not paid", "unpaid", "غير مدفوعه", "غير مدفوع", "غير المدفوعه"), None, "Unpaid", "unpaid", "غير مدفوعة"),
+	(
+		(
+			"not paid", "unpaid", "غير مدفوعه", "غير مدفوع", "غير المدفوعه",
+			# Everyday Arabic for "still owes money".
+			"ما انسددت", "ما انسدت", "ما تسددت", "ما سددت", "ما اندفعت", "ما تدفعت", "ما دفعت", "مو مدفوعه", "مش مدفوعه",
+			"مو مسدده", "مش مسدده", "غير مسدده", "غير مسدد", "عليهم فلوس", "عليه فلوس", "باقي عليهم", "باقي عليه",
+		),
+		None, "Unpaid", "unpaid", "غير مدفوعة",
+	),
 	(("partly paid", "مدفوعه جزئيا"), None, "Partly Paid", "partly paid", "مدفوعة جزئيًا"),
 	(("overdue", "late", "متاخره", "متاخر", "متاخرات", "المتاخره"), None, "Overdue", "overdue", "متأخرة"),
 	(("paid", "مدفوعه", "مدفوع", "المدفوعه"), None, "Paid", "paid", "مدفوعة"),

@@ -77,6 +77,13 @@
    "description": "Stop starting further provider calls in a turn after this many seconds."
   },
   {
+   "fieldname": "understand_arabic",
+   "fieldtype": "Check",
+   "label": "Understand Everyday Arabic",
+   "default": "1",
+   "description": "Before answering an Arabic message, translate it (any dialect) to English with one extra model call, match the words to real DocTypes and reports, then answer in Arabic. Counts toward Max Calls Per User Per Day."
+  },
+  {
    "fieldname": "tab_persona",
    "fieldtype": "Tab Break",
    "label": "Persona"

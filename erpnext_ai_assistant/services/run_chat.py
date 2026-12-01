@@ -138,10 +138,31 @@ def run_chat(
 		)
 		if r.content and r.content != message
 	]
+	# Everyday Arabic: translate to English first, so the gates, intent rules and tools see ERPNext's own terms.
+	from erpnext_ai_assistant.services import understand as und
+
+	understood = None
+	if und.wanted(settings, lang) and llm.get_openai_api_key(settings):
+		step("understand", "فهم الطلب وترجمته", "Understand the Arabic", "understand", "running")
+		try:
+			understood = und.understand(message, recent_user, chat.name)
+		except Exception:
+			frappe.log_error(title="ERP AI understand failed")
+		step(
+			"understand",
+			"فهم الطلب وترجمته",
+			"Understand the Arabic",
+			"understand",
+			"done",
+			detail=(understood or {}).get("english") or "No translation; used the original text",
+			detail_ar=und.detail_ar(understood),
+		)
+	meaning = und.search_text(message, understood)
+
 	step("work", "بوابة نطاق العمل", "Work-scope gate", "work_gate", "running")
-	work_blob = " ".join([message, *recent_user])
+	work_blob = " ".join([meaning, *recent_user])
 	if settings.work_only and not (
-		work_gate.is_work_related(message, route) or work_gate.is_work_related(work_blob, route or "/desk")
+		work_gate.is_work_related(meaning, route) or work_gate.is_work_related(work_blob, route or "/desk")
 	):
 		ar, en = work_gate.refusal_texts(settings)
 		text = ar if lang == "ar" else en
@@ -209,7 +230,7 @@ def run_chat(
 	)
 	from erpnext_ai_assistant.services.persona import resolve_persona
 
-	intent = infer_intent(message, route, user)
+	intent = infer_intent(meaning, route, user)
 	choice = match_prior_choice(message, prior_facts)
 	reused = None if choice else reuse_chosen(message, prior_facts)
 	if choice:
@@ -340,6 +361,9 @@ def run_chat(
 			turn_text = previous + "\n" + message
 		query_text = turn_text
 		targeted = _targeted_turn(turn_text, chat.name, lang, step, planned=planned)
+		if targeted is None and understood and not planned and intent.get("action") in ("count", "query"):
+			# The Arabic words did not match a DocType; try the English meaning (reads only, never a create).
+			targeted = _targeted_turn(understood["english"], chat.name, lang, step)
 		if targeted is not None:
 			answer_from_tools = targeted.get("answer") or ""
 			pending = targeted.get("pending")
@@ -374,7 +398,7 @@ def run_chat(
 			try:
 				from erpnext_ai_assistant.services.doctype_catalog import candidate_hint
 
-				hint = None if office else candidate_hint(message, limit=8)
+				hint = None if office else (candidate_hint(message, limit=8) or (candidate_hint(understood["english"], limit=8) if understood else None))
 				if hint:
 					system_for_tools += (
 						"\n" + hint + "\n"
@@ -383,6 +407,7 @@ def run_chat(
 					)
 			except Exception:
 				pass
+			system_for_tools += und.prompt_block(understood)
 			outcome = run_tool_loop(
 				system_for_tools,
 				message,

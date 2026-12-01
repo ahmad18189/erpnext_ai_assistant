@@ -7,6 +7,7 @@ API key lives in ERP AI Settings → API Key (Password field), or site_config
 from __future__ import annotations
 
 import json
+import re
 import os
 import urllib.request
 from datetime import date
@@ -250,13 +251,7 @@ def _summarize_payload(messages: list[dict], tools: list | None) -> tuple[set, s
 
 
 def _fallback(user: str, tool_context: str) -> str:
-	if tool_context.strip():
-		return (
-			"نتائج الاستعلام / Query results:\n\n"
-			+ tool_context[:4000]
-			+ "\n\n(لم يتم تكوين مفتاح نموذج؛ عُرضت نتائج الأدوات فقط.)"
-		)
-	return (
-		"لا تتوفر نتائج من النظام حالياً. تأكد من السؤال أو صلاحياتك. "
-		"(No model key configured; no tool results.)"
-	)
+	"""The model is off, has no key, or failed. Say so plainly; never paste internal context into the answer."""
+	if re.search(r"[\u0600-\u06FF]", user or ""):
+		return "تعذّر الوصول إلى نموذج الذكاء الاصطناعي الآن، فلم أستطع إكمال الإجابة. أبلغ مدير النظام ليتحقق من مفتاح النموذج في إعدادات المساعد."
+	return "The AI model is not reachable right now, so I could not finish the answer. Ask your administrator to check the model key in ERP AI Settings."

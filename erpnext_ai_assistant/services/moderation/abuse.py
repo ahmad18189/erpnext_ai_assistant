@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+import re
+
 import frappe
 from frappe.utils import now_datetime
 
@@ -189,6 +191,22 @@ def _iter_terms(settings) -> list[dict]:
 	return out
 
 
+# Arabic attaches و ف ب ل ك and ال to the front of a word, and pronouns to the end.
+_AR_PREFIX = r"(?:و|ف|ب|ل|ك|ال|وال|بال|يا\s*)?"
+_AR_SUFFIX = r"(?:ك|ه|ها|ي|كم|هم|ين|ون|ات)?"
+
+
+def _term_hit(term: str, text: str, raw_lower: str) -> bool:
+	"""A whole-word match. "زب" must not fire inside "الزباين" (customers), nor "ass" inside "class"."""
+	norm_term = normalize_arabic(term)
+	if norm_term and re.search(r"[\u0600-\u06FF]", norm_term):
+		# Short terms take no suffix: a 2-3 letter root plus an ending is usually another word.
+		suffix = _AR_SUFFIX if len(norm_term.replace(" ", "")) > 3 else ""
+		return bool(re.search(rf"(?<!\w){_AR_PREFIX}{re.escape(norm_term)}{suffix}(?!\w)", text, re.UNICODE))
+	low = term.lower().strip()
+	return bool(low) and bool(re.search(rf"(?<![a-z0-9]){re.escape(low)}(?![a-z0-9])", raw_lower))
+
+
 def scan_abuse(message: str, chat: str | None = None) -> dict:
 	"""Return {hit/contains_abuse, category, score, matched, event_name, blocked_now}."""
 	settings = get_settings()
@@ -212,12 +230,7 @@ def scan_abuse(message: str, chat: str | None = None) -> dict:
 		term = (row.get("term") or "").strip()
 		if not term:
 			continue
-		norm_term = normalize_arabic(term)
-		hit = False
-		if norm_term and norm_term in text:
-			hit = True
-		elif term.lower() in raw_lower:
-			hit = True
+		hit = _term_hit(term, text, raw_lower)
 		if hit:
 			matched.append(term)
 			total += float(row.get("score") or 1)

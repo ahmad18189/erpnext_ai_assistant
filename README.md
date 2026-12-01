@@ -101,7 +101,18 @@ Seeded skills tell the model the right DocTypes and fields for each area. A skil
 
 Your own apps are in scope too: the assistant reads their DocTypes, labels and translations from the site.
 
-### Reports
+### Everyday Arabic
+
+People write the way they speak: «كم فاتورة ما انسددت للحين؟», «وش الربح هالسنة؟», «طلّع لي الزباين اللي عليهم فلوس». Before answering an Arabic message, the assistant:
+
+1. **Translates it.** One small model call turns the message (Saudi, Gulf, Egyptian, Levantine or formal) into plain English with ERPNext's own terms, and lists each Arabic term with its English meaning. Names of people, companies and items stay exactly as written.
+2. **Matches the words to what exists.** Each English term is checked against the DocTypes and reports this user may open, with their Arabic labels. Only names that exist are offered to the tools.
+3. **Answers in Arabic.** The tools run with the English names; the reply uses the user's tone and the site's Arabic labels. The panel shows the translation as the step «فهم الطلب وترجمته».
+
+Turn it off under ERP AI Settings → Model → **Understand Everyday Arabic**. It adds one call per Arabic message to **Max Calls Per User Per Day**.
+
+Without a working model key, the fixed rules still understand common dialect for status (ما انسددت، مو مدفوعة، عليهم فلوس = unpaid), and the abuse filter matches whole words only, so «الزباين» (customers) is never read as an insult.
+
 
 The assistant answers from the site's own reports instead of adding up records itself. It covers all four Report types:
 
