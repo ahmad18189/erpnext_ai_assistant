@@ -74,6 +74,32 @@ Today the assistant can:
 
 You bring an OpenAI-compatible key and keep it in ERP AI Settings. The panel runs on your site.
 
+## Three ways to talk to it
+
+| Where | Who it suits | How |
+|---|---|---|
+| **The panel in Desk** | Everyone who signs in to Desk | Click the assistant button on any Desk or app page. Type or paste in Arabic or English, attach a file, press Approve on a card. |
+| **Claude, ChatGPT, Cursor and other MCP clients** | People who already work in an AI app, and developers | Connect the app to `https://<your site>/api/method/erpnext_ai_assistant.api.mcp.handle`. The AI app uses the same tools as the panel, as you, and any change waits for Approve in the panel. See [Connect over MCP](#connect-over-mcp-claude-chatgpt-cursor). |
+| **The HTTP API** | Your own scripts, bots and apps | `POST /api/method/erpnext_ai_assistant.api.chat.run` with `message`, using a Frappe API key. See [API surface](#api-surface-session-user). |
+
+All three run as the signed-in user, with that user's roles. None of them can save a record without the person pressing Approve.
+
+## What it covers in each area
+
+Seeded skills tell the model the right DocTypes and fields for each area. A skill appears only when its app is installed and the user has one of its roles.
+
+| Area | You can ask | DocTypes it knows |
+|---|---|---|
+| **Any Frappe site** | "my tasks today", "أنشئ مهمة لمراجعة العقد غداً", "what apps are installed?" | ToDo, Event, Note, installed apps and modules |
+| **Sales and CRM** | "ورّيني عملائي", "كلمت أحمد، خله مؤهل", "remind me to call him tomorrow", "حوّل إلى صفقة", "create a quotation for Delta for 2 laptops" | CRM Lead, CRM Deal, CRM Task, Customer, Quotation, Sales Order |
+| **Finance** | "how many overdue invoices?", "total outstanding by customer", "submit the draft invoice for مؤسسة النور" | Sales Invoice, Purchase Invoice (totals, outstanding, status, taxes) |
+| **Stock** | "how many items in group Laptops?", "stock of item X" | Item, Bin (`actual_qty`), Stock Ledger Entry |
+| **HR** | "how many leave applications are open?", "salary slips this month" (HR roles only) | Employee, Salary Slip, Leave Application, Attendance |
+| **How-to** | "كيف أعمل فاتورة مرتجع؟" | The official ERPNext manual on docs.frappe.io, quoted with a link |
+| **Files** | "here is my customer list" (CSV/XLSX) | Any DocType you may import, through Data Import |
+
+Your own apps are in scope too: the assistant reads their DocTypes, labels and translations from the site.
+
 ## What we are building toward
 
 A companion for the Frappe site a company already runs. Someone in sales, finance, HR, or the back office asks in the language they work in, lands on the right screen, and leaves with an answer they could have opened themselves. The same standard stays: your role decides what you can see, and Approve decides what gets saved.
@@ -95,7 +121,7 @@ The table is a way to choose, from each project's public page in 2026. Install t
 
 | | This app | [ChangAI](https://github.com/ERPGulf/changai) | [Frappe Assistant Core](https://github.com/buildswithpaul/Frappe_Assistant_Core) | [Frappe AI](https://github.com/vyogotech/frappe_ai) | [LazyChat](https://github.com/soumyasethy/lazychat-erpnext) |
 |---|---|---|---|---|---|
-| Where you talk | A panel on your Desk | Inside ERPNext | Free connection for Claude, ChatGPT, or Cursor. The in-Desk chat is their cloud plan | A Desk sidebar that calls an agent you host | Inside ERPNext |
+| Where you talk | A panel on your Desk, plus MCP for Claude, ChatGPT and Cursor | Inside ERPNext | Free connection for Claude, ChatGPT, or Cursor. The in-Desk chat is their cloud plan | A Desk sidebar that calls an agent you host | Inside ERPNext |
 | Frappe without ERPNext | Yes. Tasks, events, and notes still work | Built for ERPNext | Built for ERPNext and Frappe data | Frappe and ERPNext | ERPNext |
 | Arabic and English | Both, with a button on the panel | English and Arabic | The cloud chat can speak in your language | Your agent decides | Your model decides |
 | Who pays for the model | Your OpenAI-compatible key | Gemini, Claude, or a server you run | Your key for the free connection. A subscription for the in-Desk chat | The agent service you run | Your own model key |
@@ -119,6 +145,9 @@ Yes. Tasks, events, and notes are enough for a Frappe-only site.
 
 **Will a record change while I am still reading the answer?**  
 Creates, updates, and imports wait until you press Approve.
+
+**Can I use it from Claude or ChatGPT instead of the panel?**  
+Yes. Turn on the MCP server and connect the app (see [Connect over MCP](#connect-over-mcp-claude-chatgpt-cursor)). Reads answer right away; a change still waits for Approve in the panel.
 
 **Which languages does it speak?**  
 Arabic and English. One button switches the panel. An Arabic question gets an Arabic reply.
@@ -169,6 +198,87 @@ Keep the key on the server. It does not belong in this repository. Install never
 Optional Settings fields: `provider_base_url` (default OpenAI), `model` (default `gpt-4o-mini`), temperature, max tokens, panel title and hints, Overlay Pages, and abuse thresholds.
 
 The panel opens on `/desk`, `/app`, and each installed app route from `add_to_apps_screen` or `app_icon_route`. Add or hide a path under ERP AI Settings → Overlay Pages.
+
+## Connect over MCP (Claude, ChatGPT, Cursor)
+
+MCP (Model Context Protocol) is the standard way AI apps connect to tools. With it, Claude Desktop, Claude Code, ChatGPT, Cursor, VS Code and other MCP clients can use this assistant's tools on your site, signed in as you.
+
+**What the AI app gets:** the same tools the panel's model uses, with the same checks.
+
+| Tool | What it does | Changes data? |
+|---|---|---|
+| `list_doctypes` | Find a DocType from Arabic or English words | No |
+| `describe_doctype` | Required fields, types and child tables | No |
+| `lookup_field` | Turn a label, including Arabic, into the real field name | No |
+| `count_records` | A total after filters, with Arabic and English status words | No |
+| `query_records` | One page of rows plus the full filtered total | No |
+| `list_installed_apps` · `list_modules` | What is installed on the site | No |
+| `search_knowledge` | The site's help text, filtered by role | No |
+| `search_manual` | How-to steps from the ERPNext manual (when ERPNext is installed) | No |
+| `propose_write` | Prepare a create, update, submit, cancel or delete as a card | **No.** The card waits for Approve |
+| `list_my_requests` | Your MCP cards and whether each was approved, rejected or failed | No |
+
+**How a change works over MCP**
+
+1. You ask Claude (or another client): "Create a quotation for Delta Systems for 2 laptops."
+2. Claude calls `propose_write`. The server checks the fields and your permission and makes a card. Nothing is saved.
+3. Open the assistant panel in Desk → History → **MCP requests**. The card names the client that asked for it.
+4. Tick the box and press Approve, or Reject. Claude can call `list_my_requests` to see the outcome.
+
+### Turn it on
+
+1. Desk → **ERP AI Settings** → **MCP** tab → tick **Enable MCP Server**. Then run `bench --site your.site migrate` once after updating the app, so the tab exists.
+2. Optional: clear **Allow Change Requests Over MCP** for read-only access, and set **Max MCP Tool Calls Per User Per Day** (default 1000, 0 = no limit).
+3. Choose how clients sign in:
+   - **OAuth** (Claude Desktop, Claude.ai and ChatGPT connectors): Desk → **OAuth Settings**. Tick **Show Auth Server Metadata**, **Show Protected Resource Metadata** and **Enable Dynamic Client Registration**. The client then opens your site's login page and asks you to allow access.
+   - **API key** (Claude Code, Cursor, scripts): Desk → your **User** → Settings → **API Access** → Generate Keys. Send `Authorization: token <api_key>:<api_secret>`.
+
+Only Desk users (System Users) can connect. Website users, guests and users blocked in ERP AI Settings are refused.
+
+### Connect a client
+
+Endpoint (replace the site):
+
+```text
+https://erp.example.com/api/method/erpnext_ai_assistant.api.mcp.handle
+```
+
+**Claude Desktop or Claude.ai:** Settings → Connectors → Add custom connector → paste the endpoint → Connect, then sign in to your site.
+
+**Claude Code** with an API key:
+
+```bash
+claude mcp add --transport http erp-assistant https://erp.example.com/api/method/erpnext_ai_assistant.api.mcp.handle --header "Authorization: token API_KEY:API_SECRET"
+```
+
+**Cursor** (`.cursor/mcp.json`) or **VS Code** (`.vscode/mcp.json`, key `servers`):
+
+```json
+{
+  "mcpServers": {
+    "erp-assistant": {
+      "url": "https://erp.example.com/api/method/erpnext_ai_assistant.api.mcp.handle",
+      "headers": { "Authorization": "token API_KEY:API_SECRET" }
+    }
+  }
+}
+```
+
+**ChatGPT:** Settings → Connectors → create a connector with the endpoint (needs OAuth, and a ChatGPT plan with custom connectors).
+
+**Check it with curl:**
+
+```bash
+curl -s https://erp.example.com/api/method/erpnext_ai_assistant.api.mcp.handle -H "Authorization: token API_KEY:API_SECRET" -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
+```
+
+### What to know
+
+- **Your key, your model:** an MCP client uses its own model. These tools don't call your OpenAI key, so MCP calls don't count against **Max Calls Per User Per Day**. They have their own daily cap.
+- **Records stay as permitted:** every read uses `frappe.get_list` as the signed-in user, with office scope and field-level permissions.
+- **Every call is logged:** **ERP AI Audit Log** gets one `mcp_tool` row per call, with the tool, arguments and status.
+- **Transport:** Streamable HTTP, one JSON response per request, no server session (protocol versions 2025-11-25, 2025-06-18 and 2025-03-26). Tools only, no resources or prompts yet.
+- **Frappe's built-in MCP:** newer Frappe v16 releases also ship a generic MCP server at `/api/v2/mcp`, with document tools (create, update, delete) that save at once. This app's server is the one with Arabic matching and Approve cards; both can be connected side by side.
 
 ### A spreadsheet in the chat
 
@@ -260,7 +370,7 @@ System Manager only can read Enhancement rows. A normal chat user cannot.
 
 ## Tool registry
 
-All tools run as the **logged-in session user**. The model may call only `describe_doctype`, `query_records`, `count_records`, `list_doctypes`, `list_installed_apps`, `lookup_field`, `search_knowledge`, `search_manual` (when ERPNext is installed), and `propose_write`. The server checks permission and schema before any of those run. Knowledge search is keyword search with a role check. There is no embedding index.
+All tools run as the **logged-in session user**. The model may call only `describe_doctype`, `query_records`, `count_records`, `list_doctypes`, `list_installed_apps`, `lookup_field`, `search_knowledge`, `search_manual` (when ERPNext is installed), and `propose_write`. The server checks permission and schema before any of those run. The same tools, plus `list_my_requests`, are offered to MCP clients through `services/mcp.py`. Knowledge search is keyword search with a role check. There is no embedding index.
 
 ### Read
 
@@ -300,12 +410,14 @@ erpnext_ai_assistant/
     ├── hooks.py                   # includes the six panel files + one asset version
     ├── install.py                 # seeds settings, persona, skills, overlays
     ├── api/chat.py                # run / approve / reject / boot (state changes: POST only)
+    ├── api/mcp.py                 # MCP endpoint: auth answer, JSON-RPC in and out
     ├── public/
     │   ├── js/assistant/          # core, desk_compat, render, charts, card, panel
     │   ├── js/crm_include.js      # loads the same files on a host app page
     │   └── css/                   # panel styles, scoped to #erp-ai-root
     ├── services/
     │   ├── run_chat.py            # orchestrator
+    │   ├── mcp.py                 # MCP tools, gates, daily cap, audit, "MCP requests" chat
     │   ├── cheat_sheet.py         # fixed "what can you do" list
     │   ├── intent.py              # DocType, app, action, confidence
     │   ├── persona.py             # roles, then route, then app
@@ -342,6 +454,8 @@ erpnext_ai_assistant/
 | `erpnext_ai_assistant.api.chat.approve_action` | Execute pending write after ack |
 | `erpnext_ai_assistant.api.chat.reject_action` | Cancel pending write |
 | `erpnext_ai_assistant.api.chat.bootstrap` | Panel boot (persona, branding, overlays, blocked flag) |
+| `erpnext_ai_assistant.api.chat.pending_cards` | Cards in one of your chats still waiting for Approve (the panel shows them when a chat is reopened) |
+| `erpnext_ai_assistant.api.mcp.handle` | MCP endpoint (POST, JSON-RPC 2.0): `initialize`, `ping`, `tools/list`, `tools/call` |
 
 Every `run` response includes:
 
@@ -389,6 +503,7 @@ The composer accepts images, CSV, XLSX, PDF, and plain text (5 MB). Files are st
 - Endpoints that change data accept POST only, so a link cannot approve, reject, or chat.
 - Answer text is built as text nodes; only links to this site are clickable.
 - Uploaded files are private to the signed-in user. A spreadsheet match does not insert rows.
+- MCP is off until a System Manager turns it on. It accepts only signed-in Desk users and POST requests (a browser session also needs Frappe's CSRF token), never saves a record, and logs every tool call.
 - API keys must live in Password / `site_config` / env — **never** in this repository.
 - Enhancement excerpts are System Manager only and are not copied into the knowledge index.
 

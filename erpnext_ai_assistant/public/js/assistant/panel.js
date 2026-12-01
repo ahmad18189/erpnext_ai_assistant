@@ -821,6 +821,13 @@
             (msgs || []).forEach(function (m) {
               appendMsg(m.role === "user" ? "user" : "assistant", m.content || "");
             });
+            // Cards still waiting for Approve (from this panel or from an MCP client) come back with the chat.
+            return call("erpnext_ai_assistant.api.chat.pending_cards", { chat_id: r.name }).then(function (cards) {
+              if (state.chatId !== r.name) return;
+              (cards || []).forEach(function (c) {
+                appendMsg("assistant", "", { ack: { pending_action: c.pending_action, summary: c.summary || "" } });
+              });
+            });
           });
         });
         body.appendChild(b);

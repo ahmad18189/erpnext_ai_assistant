@@ -443,6 +443,23 @@ def get_chat_messages(chat_id: str):
 
 
 @frappe.whitelist()
+def pending_cards(chat_id: str):
+	"""Cards in one of the user's chats that still wait for Approve, so a reopened chat (or the MCP chat) can show them."""
+	if frappe.session.user == "Guest":
+		frappe.throw("Login required", frappe.PermissionError)
+	chat_user = frappe.db.get_value("ERP AI Chat", chat_id, "user")
+	if chat_user != frappe.session.user:
+		frappe.throw("Not your chat", frappe.PermissionError)
+	return frappe.get_all(
+		"ERP AI Pending Action",
+		filters={"chat": chat_id, "user": frappe.session.user, "status": "pending"},
+		fields=["name as pending_action", "summary", "action_type", "target_doctype", "target_name", "creation"],
+		order_by="creation asc",
+		limit_page_length=50,
+	)
+
+
+@frappe.whitelist()
 def bootstrap(route: str | None = None):
 	"""Panel boot: resolved persona, overlay match, blocked state."""
 	if frappe.session.user == "Guest":

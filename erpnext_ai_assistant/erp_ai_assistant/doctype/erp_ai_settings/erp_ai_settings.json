@@ -291,6 +291,41 @@
    "fieldtype": "Table",
    "label": "Overlay Pages",
    "options": "ERP AI Settings Overlay Page"
+  },
+  {
+   "fieldname": "tab_mcp",
+   "fieldtype": "Tab Break",
+   "label": "MCP"
+  },
+  {
+   "fieldname": "sec_mcp",
+   "fieldtype": "Section Break",
+   "label": "MCP Server",
+   "description": "Let Claude, ChatGPT, Cursor and other MCP clients use the assistant's tools as the signed-in user. Endpoint: https://<your site>/api/method/erpnext_ai_assistant.api.mcp.handle. Sign-in: OAuth (set up OAuth Settings) or an API key and secret. Changes are only prepared; the user approves them in the panel."
+  },
+  {
+   "fieldname": "mcp_enabled",
+   "fieldtype": "Check",
+   "label": "Enable MCP Server",
+   "default": "0"
+  },
+  {
+   "fieldname": "mcp_allow_proposals",
+   "fieldtype": "Check",
+   "label": "Allow Change Requests Over MCP",
+   "default": "1",
+   "description": "Offer propose_write. Each request becomes a card in the user's \"MCP requests\" chat and waits for Approve. Also needs Allow Pending Writes."
+  },
+  {
+   "fieldname": "col_mcp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "mcp_max_calls_per_user_day",
+   "fieldtype": "Int",
+   "label": "Max MCP Tool Calls Per User Per Day",
+   "default": "1000",
+   "description": "0 means no limit."
   }
  ],
  "permissions": [
