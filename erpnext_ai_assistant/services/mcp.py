@@ -49,6 +49,9 @@ TITLES = {
 	"search_manual": "Search the ERPNext manual",
 	"propose_write": "Prepare a change for approval",
 	"list_my_requests": "List my approval requests",
+	"list_reports": "Find a report",
+	"describe_report": "Describe a report's filters",
+	"run_report": "Run a report",
 }
 
 LIST_MY_REQUESTS = {
@@ -70,7 +73,7 @@ LIST_MY_REQUESTS = {
 INSTRUCTIONS = (
 	"ERPNext AI Assistant tools for one Frappe site. Every tool runs as the signed-in user and returns only "
 	"records that user's roles may read. Workflow: find the DocType (list_doctypes), read its fields "
-	"(describe_doctype, lookup_field for Arabic or label-like names), then count_records or query_records. "
+	"(describe_doctype, lookup_field for Arabic or label-like names), then count_records or query_records. For balances, ageing, ledgers, profit and stock levels use the site's reports: list_reports, describe_report, run_report. "
 	"Filters accept Arabic and English labels and status words. Never invent DocType or field names, and "
 	"state numbers only from tool results. propose_write never saves: it prepares a card that the user "
 	"approves in the assistant panel in Desk (History → \"MCP requests\"). After proposing, tell the user to "

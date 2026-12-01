@@ -97,8 +97,24 @@ Seeded skills tell the model the right DocTypes and fields for each area. A skil
 | **HR** | "how many leave applications are open?", "salary slips this month" (HR roles only) | Employee, Salary Slip, Leave Application, Attendance |
 | **How-to** | "كيف أعمل فاتورة مرتجع؟" | The official ERPNext manual on docs.frappe.io, quoted with a link |
 | **Files** | "here is my customer list" (CSV/XLSX) | Any DocType you may import, through Data Import |
+| **Reports** | "who owes us the most?", "profit this year", "General Ledger for last month", "تقرير رصيد المخزون" | Every report you may open in Desk: Query and Script reports (Accounts Receivable, General Ledger, Profit and Loss, Stock Balance, …), Custom Reports and saved Report Builder views |
 
 Your own apps are in scope too: the assistant reads their DocTypes, labels and translations from the site.
+
+### Reports
+
+The assistant answers from the site's own reports instead of adding up records itself. It covers all four Report types:
+
+| Type | Example | What the tool does |
+|---|---|---|
+| Query Report / Script Report | Accounts Receivable, General Ledger, Profit and Loss Statement | Reads the filters from the report's script (including ERPNext's shared financial statement filters), applies Desk's defaults, runs it with Frappe's report runner |
+| Custom Report | "My receivables" saved from Accounts Receivable with fewer columns | Uses its saved columns and filters, and the base report's filter list |
+| Report Builder | "Item-wise Price List Rate", any saved Report View | Runs the saved DocType, columns, filters, group by and totals as you, plus any filters you add |
+
+- **Same rules as Desk:** a report appears only if one of your roles may open it and you have report permission on its DocType; Link filter values you cannot read are refused.
+- **Defaults are named:** filters you leave out take Desk's defaults, and the answer says which company and period it used. A required filter with no default is asked for.
+- **Heavy reports:** a "prepared" report is queued in the background, as Desk does; ask again in a minute for the result.
+- **Checked numbers:** in the panel, a number from a report is followed by "Checked: report …" with the filters used.
 
 ## What we are building toward
 
@@ -215,6 +231,9 @@ MCP (Model Context Protocol) is the standard way AI apps connect to tools. With 
 | `list_installed_apps` · `list_modules` | What is installed on the site | No |
 | `search_knowledge` | The site's help text, filtered by role | No |
 | `search_manual` | How-to steps from the ERPNext manual (when ERPNext is installed) | No |
+| `list_reports` | Find a report you may open, by Arabic or English words, type or module | No |
+| `describe_report` | A report's filters, which are required, and the default Desk would use; or a Report Builder view's columns, filters and group by | No |
+| `run_report` | Run the report as you: columns, one page of rows, the total row and the summary. Filters you leave out take Desk's defaults (your company, today, the fiscal year), listed in `defaults_applied` | No (a heavy "prepared" report is queued in the background, as in Desk) |
 | `propose_write` | Prepare a create, update, submit, cancel or delete as a card | **No.** The card waits for Approve |
 | `list_my_requests` | Your MCP cards and whether each was approved, rejected or failed | No |
 
@@ -370,7 +389,7 @@ System Manager only can read Enhancement rows. A normal chat user cannot.
 
 ## Tool registry
 
-All tools run as the **logged-in session user**. The model may call only `describe_doctype`, `query_records`, `count_records`, `list_doctypes`, `list_installed_apps`, `lookup_field`, `search_knowledge`, `search_manual` (when ERPNext is installed), and `propose_write`. The server checks permission and schema before any of those run. The same tools, plus `list_my_requests`, are offered to MCP clients through `services/mcp.py`. Knowledge search is keyword search with a role check. There is no embedding index.
+All tools run as the **logged-in session user**. The model may call only `describe_doctype`, `query_records`, `count_records`, `list_doctypes`, `list_installed_apps`, `lookup_field`, `search_knowledge`, `search_manual` (when ERPNext is installed), `list_reports`, `describe_report`, `run_report`, and `propose_write`. The server checks permission and schema before any of those run. The same tools, plus `list_my_requests`, are offered to MCP clients through `services/mcp.py`. Knowledge search is keyword search with a role check. There is no embedding index.
 
 ### Read
 
@@ -379,7 +398,7 @@ All tools run as the **logged-in session user**. The model may call only `descri
 | `tool_rdf_lookup` | Metadata / name graph lookup (preferred before free-form name queries) |
 | `tool_erp_query` | Permission-aware `frappe.get_list` |
 | `tool_erp_get_doc` | Permission-aware `get_doc` |
-| `tool_erp_report` | Query Report runner |
+| `list_reports` / `describe_report` / `run_report` | Reports of every type (`services/reports.py`), checked like Desk: report roles, report permission on its DocType, Link filter values |
 | `tool_get_doctype_meta` | Field labels / types for a DocType |
 | `tool_run_method` | Allowlisted whitelisted methods only |
 | `tool_read_doctype_controller` | Controller source (System Manager only) |
@@ -418,6 +437,7 @@ erpnext_ai_assistant/
     ├── services/
     │   ├── run_chat.py            # orchestrator
     │   ├── mcp.py                 # MCP tools, gates, daily cap, audit, "MCP requests" chat
+    │   ├── reports.py             # find / describe / run any report type, Desk defaults, prepared reports
     │   ├── cheat_sheet.py         # fixed "what can you do" list
     │   ├── intent.py              # DocType, app, action, confidence
     │   ├── persona.py             # roles, then route, then app

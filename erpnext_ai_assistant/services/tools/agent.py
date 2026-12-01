@@ -26,6 +26,9 @@ LABELS = {
 	"search_knowledge": ("استرجاع المعرفة", "Search knowledge"),
 	"search_manual": ("دليل ERPNext", "ERPNext manual"),
 	"propose_write": ("تجهيز طلب", "Prepare request"),
+	"list_reports": ("البحث عن تقرير", "Find a report"),
+	"describe_report": ("مرشحات التقرير", "Report filters"),
+	"run_report": ("تشغيل التقرير", "Run report"),
 }
 
 NOT_VERIFIED_AR = "لم أتحقق من السجلات، لذلك لن أذكر رقماً."
@@ -151,6 +154,59 @@ TOOL_SPECS = [
 					"query": {"type": "string", "description": "Topic in English or Arabic, e.g. sales invoice, إنشاء فاتورة مبيعات"},
 				},
 				"required": ["query"],
+			},
+		},
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "list_reports",
+			"description": (
+				"Find reports this user may open: Query and Script reports (Accounts Receivable, General Ledger, Profit and Loss, "
+				"Stock Balance, …), Custom Reports and saved Report Builder views. Search with Arabic or English words. "
+				"Use a report for balances, ageing, ledgers, profit, stock levels and analytics, rather than adding up records yourself."
+			),
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"query": {"type": "string", "description": "Words from the user, e.g. receivable, ذمم, stock balance, رصيد المخزون"},
+					"module": {"type": "string"},
+					"report_type": {"type": "string", "enum": ["Report Builder", "Query Report", "Script Report", "Custom Report"]},
+					"limit": {"type": "integer"},
+				},
+			},
+		},
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "describe_report",
+			"description": "A report's filters (required ones, options, and the default Desk would use) or, for Report Builder, its saved columns, filters and group by. Call before run_report.",
+			"parameters": {
+				"type": "object",
+				"properties": {"report_name": {"type": "string"}},
+				"required": ["report_name"],
+			},
+		},
+	},
+	{
+		"type": "function",
+		"function": {
+			"name": "run_report",
+			"description": (
+				"Run a report as this user and get columns, rows (one page), the total row and the summary. Filters left out take "
+				"Desk's defaults (company, today, fiscal year); defaults_applied lists them, so say which period and company you used. "
+				"status need_input lists required filters to ask the user for; status preparing means call again in a minute. "
+				"Quote numbers only from the rows, total_row or summary."
+			),
+			"parameters": {
+				"type": "object",
+				"properties": {
+					"report_name": {"type": "string"},
+					"filters": {"type": "object", "description": "{fieldname: value}; Report Builder also takes {fieldname: [operator, value]}"},
+					"limit": {"type": "integer", "description": "Rows to return, default 50, at most 200"},
+				},
+				"required": ["report_name"],
 			},
 		},
 	},
@@ -343,6 +399,15 @@ def dispatch(name: str, args: dict, chat_id: str | None, lang: str, user_text: s
 			from erpnext_ai_assistant.services.manual_docs import search_manual
 
 			return {"passages": search_manual(args.get("query") or "", limit=3)}
+		if name in ("list_reports", "describe_report", "run_report"):
+			from erpnext_ai_assistant.services import reports
+
+			if name == "list_reports":
+				return reports.list_reports(args.get("query"), args.get("module"), args.get("report_type"), args.get("limit") or 20)
+			if name == "describe_report":
+				return reports.describe_report(args.get("report_name") or "")
+			# The panel passes at most 8000 characters of a result to its model: keep its pages small.
+			return reports.run_report(args.get("report_name") or "", args.get("filters"), args.get("limit") or (20 if chat_id else reports.ROW_LIMIT))
 		if name == "propose_write":
 			return _propose(args, chat_id, lang)
 		return {"error": f"Unknown tool {name}"}
@@ -471,6 +536,15 @@ def _detail(name: str, result: dict, lang: str) -> str:
 	if name == "search_manual":
 		titles = [p.get("title") or "" for p in (result.get("passages") or [])[:3]]
 		return ", ".join(t for t in titles if t) or f"{len(result.get('passages') or [])} pages"
+	if name == "list_reports":
+		names = [row.get("name") or "" for row in (result.get("reports") or [])[:6]]
+		return ", ".join(n for n in names if n) or "none"
+	if name == "describe_report":
+		return f"{result.get('report_type') or ''}: {len(result.get('filters') or result.get('columns') or [])} " + ("filters" if result.get("filters") is not None else "columns")
+	if name == "run_report":
+		if result.get("status") in ("need_input", "preparing"):
+			return str(result.get("message") or result.get("status"))[:180]
+		return f"{result.get('returned_count', 0)} rows" + (" (first page)" if result.get("truncated") else "")
 	if lang == "ar" and name == "lookup_field":
 		return f"{len(result.get('hits') or [])} حقول"
 	return json.dumps(result, ensure_ascii=False, default=str)[:180]
@@ -648,6 +722,18 @@ def _note_signal(signals: list, name: str, args: dict, result: dict) -> None:
 				}
 			)
 		return
+	if not err and name == "run_report" and result.get("rows") is not None:
+		signals.append(
+			{
+				"kind": "had_data",
+				"action": name,
+				"doctype": "",
+				"report": result.get("report") or args.get("report_name") or "",
+				"filters": result.get("filters_used") or {},
+				"live": True,
+			}
+		)
+		return
 	if name == "propose_write" and result.get("status") == "failed" and not _permission_error(err):
 		signals.append(
 			{
@@ -803,6 +889,10 @@ def _checked_line(signals: list, lang: str) -> str:
 
 	parts = []
 	for row in signals:
+		if row.get("action") == "run_report" and row.get("live"):
+			where = _filters_text(row.get("filters"))
+			parts.append((f"تقرير {row.get('report')}" if lang == "ar" else f"report {row.get('report')}") + (f" ({where})" if where else ""))
+			continue
 		if row.get("action") != "count_records" or not row.get("live"):
 			continue
 		label = _tr(row.get("doctype") or "", lang) or row.get("doctype") or ""
