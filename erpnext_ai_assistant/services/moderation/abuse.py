@@ -131,6 +131,21 @@ DEFAULT_ABUSE_TERMS = [
 ]
 
 
+# Frustration words: often about the software or a report, not the person ("this report is useless").
+# A message whose only hits are these is answered normally: no abuse event, no warning, no block.
+FRUSTRATION_TERMS = {
+	"stupid", "dumb", "useless", "worthless", "pathetic", "incompetent", "crap", "shit", "bullshit", "damn you",
+	"غبي", "فاشل", "تافه", "زفت", "زبالة", "خرا", "خراء",
+}
+
+
+_FRUSTRATION_KEYS = {normalize_arabic(t).lower() for t in FRUSTRATION_TERMS}
+
+
+def _is_frustration(term: str) -> bool:
+	return normalize_arabic(term.strip()).lower() in _FRUSTRATION_KEYS
+
+
 def get_settings():
 	return frappe.get_single("ERP AI Settings")
 
@@ -237,6 +252,8 @@ def scan_abuse(message: str, chat: str | None = None) -> dict:
 			category = row.get("category") or category
 	if not matched:
 		return empty
+	if all(_is_frustration(t) for t in matched):
+		return {**empty, "frustration": matched}
 	from erpnext_ai_assistant.services.naming import as_title
 
 	event = frappe.get_doc(

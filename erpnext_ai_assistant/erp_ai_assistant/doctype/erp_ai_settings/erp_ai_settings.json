@@ -333,6 +333,42 @@
    "label": "Max MCP Tool Calls Per User Per Day",
    "default": "1000",
    "description": "0 means no limit."
+  },
+  {
+   "fieldname": "tab_retention",
+   "fieldtype": "Tab Break",
+   "label": "Retention"
+  },
+  {
+   "fieldname": "sec_retention",
+   "fieldtype": "Section Break",
+   "label": "Delete Old Records",
+   "description": "Counted from the last change. Chats with a request still waiting for Approve are kept."
+  },
+  {
+   "fieldname": "retention_chat_days",
+   "fieldtype": "Int",
+   "label": "Keep Chats (Days)",
+   "default": "0",
+   "description": "0 keeps them forever. A daily job deletes older rows permanently. Includes the chat's messages, charts, queries and resolved requests."
+  },
+  {
+   "fieldname": "retention_audit_days",
+   "fieldtype": "Int",
+   "label": "Keep Audit Log (Days)",
+   "default": "0",
+   "description": "0 keeps them forever. A daily job deletes older rows permanently."
+  },
+  {
+   "fieldname": "col_retention",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "retention_abuse_days",
+   "fieldtype": "Int",
+   "label": "Keep Abuse Events (Days)",
+   "default": "0",
+   "description": "0 keeps them forever. A daily job deletes older rows permanently. Blocks already applied stay."
   }
  ],
  "permissions": [
@@ -347,5 +383,6 @@
  ],
  "sort_field": "modified",
  "sort_order": "DESC",
- "links": []
+ "links": [],
+ "modified": "2026-12-01 18:00:00.000000"
 }

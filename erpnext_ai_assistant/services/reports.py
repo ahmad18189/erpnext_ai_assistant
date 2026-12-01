@@ -114,6 +114,23 @@ def _office_blocked(doctype: str) -> dict | None:
 	return guard_doctype(doctype)
 
 
+def _resolve_name(report_name: str) -> tuple[str, bool]:
+	"""An exact name, or the best report this user may open for those words ("stock balance", "ذمم")."""
+	if not report_name or frappe.db.exists("Report", report_name):
+		return report_name, False
+	try:
+		hits = list_reports(report_name, limit=1)["reports"]
+	except Exception:
+		hits = []
+	return (hits[0]["name"], True) if hits else (report_name, False)
+
+
+def _with_match(out: dict, asked: str, guessed: bool) -> dict:
+	if guessed and isinstance(out, dict):
+		out["matched_report"] = {"asked": asked, "used": out.get("name") or out.get("report")}
+	return out
+
+
 def _report(report_name: str):
 	"""The Report, checked the way Desk checks it before running."""
 	if not report_name or not frappe.db.exists("Report", report_name):
@@ -320,6 +337,12 @@ def _required_fallback(fieldname: str, fieldtype: str, company: str | None):
 
 
 def describe_report(report_name: str) -> dict:
+	asked = report_name
+	report_name, guessed = _resolve_name(report_name)
+	return _with_match(_describe(report_name), asked, guessed)
+
+
+def _describe(report_name: str) -> dict:
 	doc = _report(report_name)
 	blocked = _office_blocked(doc.ref_doctype)
 	if blocked:
@@ -346,6 +369,12 @@ def describe_report(report_name: str) -> dict:
 
 
 def run_report(report_name: str, filters: dict | str | None = None, limit: int = ROW_LIMIT) -> dict:
+	asked = report_name
+	report_name, guessed = _resolve_name(report_name)
+	return _with_match(_run(report_name, filters, limit), asked, guessed)
+
+
+def _run(report_name: str, filters: dict | str | None, limit: int) -> dict:
 	doc = _report(report_name)
 	blocked = _office_blocked(doc.ref_doctype)
 	if blocked:

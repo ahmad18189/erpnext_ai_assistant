@@ -58,3 +58,7 @@ doc_events = {
 		"on_trash": "erpnext_ai_assistant.services.doctype_catalog.clear_doctype_catalog",
 	},
 }
+
+scheduler_events = {
+	"daily": ["erpnext_ai_assistant.services.retention.run_daily"],
+}

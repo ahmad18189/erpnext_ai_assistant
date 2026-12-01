@@ -127,18 +127,27 @@ The assistant answers from the site's own reports instead of adding up records i
 - **Heavy reports:** a "prepared" report is queued in the background, as Desk does; ask again in a minute for the result.
 - **Checked numbers:** in the panel, a number from a report is followed by "Checked: report …" with the filters used.
 
-## What we are building toward
+## Roadmap
 
-A companion for the Frappe site a company already runs. Someone in sales, finance, HR, or the back office asks in the language they work in, lands on the right screen, and leaves with an answer they could have opened themselves. The same standard stays: your role decides what you can see, and Approve decides what gets saved.
+A companion for the Frappe site a company already runs: ask in the language you work in, get an answer you could have opened yourself. Your role decides what you can see, and Approve decides what gets saved.
 
-## What's next
+**Shipped (December 2026)**
 
-The next releases follow the questions teams already ask:
+- Everyday Arabic: Saudi, Gulf, Egyptian and Levantine wording is translated and matched to the DocTypes and reports on your site.
+- Reports: find, describe and run Query, Script, Custom and Report Builder reports as the user.
+- MCP server: Claude, Cursor and other MCP clients use the same tools, with writes still waiting for Approve.
+- A Test model key button and an alert to System Managers when the provider rejects the key.
+- Retention settings that delete old chats, audit rows and abuse events on a schedule.
 
-- More of the apps and records already installed on the site, so a question about stock, invoices, people, or a custom app lands in the right place.
-- A short choice when one question could belong to two apps, so the answer matches the work in front of you.
-- Charts, lists, and imports for more of the everyday jobs, still with the numbers written in a sentence you can check.
-- The same promise on every new job: you see it, then you approve it, then it is saved.
+**Next**
+
+- Employee self-service: own leave balance, salary slips, leave and check-in cards.
+- Finance actions: record a payment, email an invoice, send a customer statement.
+- Stock answers per warehouse, reorder levels, and Material Request cards.
+- A fixed Arabic and English question set that scores every release.
+- Retries, streaming answers, and a cheaper model for translation and routing.
+
+The full ranked list is in [docs/REVIEW_2026-12-01.md](docs/REVIEW_2026-12-01.md).
 
 ## The open-source assistants beside this one
 

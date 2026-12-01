@@ -107,15 +107,6 @@ def tool_erp_get_doc(doctype: str, name: str) -> dict:
 	return doc.as_dict()
 
 
-def tool_erp_report(report_name: str, filters=None) -> dict:
-	if not frappe.has_permission("Report", "read"):
-		# still try running via query report which checks report perms
-		pass
-	from frappe.desk.query_report import run
-
-	return run(report_name, filters=filters or {})
-
-
 def tool_get_doctype_meta(doctype: str) -> dict:
 	if not frappe.has_permission(doctype, "read"):
 		frappe.throw(f"No read permission for {doctype}", frappe.PermissionError)

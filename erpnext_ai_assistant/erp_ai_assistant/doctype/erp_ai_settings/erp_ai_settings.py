@@ -10,6 +10,13 @@ class ERPAISettings(Document):
 			self.model = "gpt-4o-mini"
 
 	@frappe.whitelist()
+	def test_model_key(self):
+		frappe.only_for("System Manager")
+		from erpnext_ai_assistant.services.llm.provider import check_key
+
+		return check_key(self)
+
+	@frappe.whitelist()
 	def rebuild_rdf(self):
 		frappe.only_for("System Manager")
 		from erpnext_ai_assistant.services.rdf.graph import rebuild_rdf_graph

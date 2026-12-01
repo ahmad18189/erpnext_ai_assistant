@@ -96,8 +96,8 @@ def run_chat(
 		"done",
 		contains_abuse=bool(abuse.get("contains_abuse")),
 		matched=abuse.get("matched") or [],
-		detail=("Matched: " + ", ".join(abuse.get("matched") or [])) if abuse.get("hit") else "No abuse",
-		detail_ar=("تطابق: " + ", ".join(abuse.get("matched") or [])) if abuse.get("hit") else "لا توجد إساءة",
+		detail=("Matched: " + ", ".join(abuse.get("matched") or [])) if abuse.get("hit") else ("Frustration words, not abuse" if abuse.get("frustration") else "No abuse"),
+		detail_ar=("تطابق: " + ", ".join(abuse.get("matched") or [])) if abuse.get("hit") else ("كلمات تذمّر، ليست إساءة" if abuse.get("frustration") else "لا توجد إساءة"),
 	)
 	if abuse.get("blocked_now"):
 		text = abuse_mod.blocked_message(lang)

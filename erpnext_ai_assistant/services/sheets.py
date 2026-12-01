@@ -57,7 +57,7 @@ def build_export(doctype: str, text: str | None, lang: str) -> dict:
 		return {"files": [], "note": problem or "", "parents": 0, "children": 0}
 	parent_fields = _parent_fields(meta, plan)
 	child = _child_table(meta, text)
-	child_fields = _child_fields(child) if child else []
+	child_fields = _child_fields(child, doctype) if child else []
 	parents, truncated = _collect_parents(doctype, filters, parent_fields, plan)
 	by_parent, child_total = _collect_children(doctype, child, child_fields, [row.get("name") for row in parents])
 	translations = _translations(lang)
@@ -100,14 +100,18 @@ def _child_table(meta, text: str | None):
 	return None
 
 
-def _child_fields(df) -> list[str]:
+def _child_fields(df, parenttype: str) -> list[str]:
+	"""Child columns for the export, limited to the fields this user may read (permlevel, set on the parent)."""
 	child = frappe.get_meta(df.options)
+	allowed = set(child.get_permitted_fieldnames(parenttype=parenttype))
 	picked = []
 	for name in _CHILD_FIELDS:
-		if child.has_field(name):
+		if child.has_field(name) and name in allowed:
 			picked.append(name)
 	if not picked:
 		for cdf in child.fields:
+			if cdf.fieldname not in allowed:
+				continue
 			if cdf.in_list_view and cdf.fieldname and cdf.fieldtype not in ("Section Break", "Column Break", "Tab Break"):
 				picked.append(cdf.fieldname)
 			if len(picked) >= 6:

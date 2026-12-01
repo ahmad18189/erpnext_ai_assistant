@@ -82,7 +82,7 @@ Forms use tabs, sections, and column breaks. Child tables set `in_list_view` and
 
 ## Tools
 
-Read: `tool_rdf_lookup`, `tool_erp_query` (`get_list`), `tool_erp_count` (`DatabaseQuery`), `tool_erp_get_doc` (field-level strip), `tool_erp_report`, `tool_get_doctype_meta`, allowlisted `tool_run_method`, `tool_read_doctype_controller` (System Manager), `tool_list_installed_apps`, `build_chart`, `read_skill`.
+Read: `tool_rdf_lookup`, `tool_erp_query` (`get_list`), `tool_erp_count` (`DatabaseQuery`), `tool_erp_get_doc` (field-level strip), `tool_get_doctype_meta`, allowlisted `tool_run_method`, `tool_read_doctype_controller` (System Manager), `tool_list_installed_apps`, `build_chart`, `read_skill`.
 
 Write: `propose_write` only. `approve_action` / `reject_action` after acknowledgment.
 

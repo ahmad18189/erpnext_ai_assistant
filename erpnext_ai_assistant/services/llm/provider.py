@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 import os
+import urllib.error
 import urllib.request
 from datetime import date
 
@@ -137,9 +138,80 @@ def chat_message(
 		},
 		method="POST",
 	)
-	with urllib.request.urlopen(req, timeout=60) as resp:
-		data = json.loads(resp.read().decode())
+	try:
+		with urllib.request.urlopen(req, timeout=60) as resp:
+			data = json.loads(resp.read().decode())
+	except urllib.error.HTTPError as exc:
+		if exc.code in ALERT_CODES:
+			alert_admins(exc.code)
+		raise
 	return data["choices"][0]["message"]
+
+
+# 401/403: the key is wrong or revoked. 404: the model name is wrong. 429: out of credit or rate-limited.
+ALERT_CODES = (401, 403, 404, 429)
+ALERT_TEXT = {
+	401: "The model provider rejected the API key (HTTP 401). Every assistant answer fails until the key is replaced.",
+	403: "The model provider refused the API key (HTTP 403). Check the key's project and permissions.",
+	404: "The model provider does not know the model name (HTTP 404). Check Model and Provider Base URL.",
+	429: "The model provider is rate-limiting or out of credit (HTTP 429). Check the account's billing and limits.",
+}
+
+
+def alert_admins(code: int):
+	"""Tell System Managers (and the notify roles) once a day per error code. Never raises."""
+	try:
+		key = f"erp_ai_key_alert:{code}:{date.today().isoformat()}"
+		if frappe.cache.get_value(key):
+			return
+		frappe.cache.set_value(key, 1, expires_in_sec=60 * 60 * 26)
+		settings = frappe.get_single("ERP AI Settings")
+		roles = {"System Manager"} | {r.role for r in (settings.get("notify_roles") or []) if r.role}
+		users = set(
+			frappe.get_all("Has Role", filters={"role": ("in", list(roles)), "parenttype": "User"}, pluck="parent")
+		) - {"Guest", "Administrator"}
+		users = [u for u in users if frappe.db.get_value("User", u, "enabled")]
+		subject = f"[ERP AI] Model call failed: HTTP {code}"
+		text = ALERT_TEXT.get(code, f"The model provider returned HTTP {code}.") + " Open ERP AI Settings and press Test model key."
+		for user in users[:20]:
+			frappe.get_doc(
+				{
+					"doctype": "Notification Log",
+					"subject": subject,
+					"email_content": text,
+					"for_user": user,
+					"type": "Alert",
+					"document_type": "ERP AI Settings",
+					"document_name": "ERP AI Settings",
+				}
+			).insert(ignore_permissions=True)
+		frappe.log_error(title=subject, message=text)
+	except Exception:
+		pass
+
+
+def check_key(settings=None) -> dict:
+	"""One tiny request to the provider. Used by the Test model key button. No quota, no audit row."""
+	settings = settings or frappe.get_single("ERP AI Settings")
+	api_key = get_openai_api_key(settings)
+	base = (settings.provider_base_url or DEFAULT_OPENAI_BASE).rstrip("/")
+	model = settings.model or DEFAULT_MODEL
+	if not api_key:
+		return {"ok": False, "status": None, "message": "No API key is set."}
+	body = json.dumps({"model": model, "max_tokens": 1, "messages": [{"role": "user", "content": "ping"}]}).encode()
+	req = urllib.request.Request(
+		f"{base}/chat/completions",
+		data=body,
+		headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+		method="POST",
+	)
+	try:
+		with urllib.request.urlopen(req, timeout=20) as resp:
+			return {"ok": True, "status": resp.status, "message": f"The key works with {model}."}
+	except urllib.error.HTTPError as exc:
+		return {"ok": False, "status": exc.code, "message": ALERT_TEXT.get(exc.code, f"The provider returned HTTP {exc.code}.")}
+	except Exception as exc:
+		return {"ok": False, "status": None, "message": f"Could not reach {base}: {type(exc).__name__}"}
 
 
 def begin_turn_deadline(settings=None):

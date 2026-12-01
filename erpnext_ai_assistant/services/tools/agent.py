@@ -13,7 +13,9 @@ from erpnext_ai_assistant.services.llm import provider as llm
 from erpnext_ai_assistant.services.schema import describe_doctype, guided_message, prepare_payload
 from erpnext_ai_assistant.services.tools import registry as tools
 
-MAX_ROUNDS = 4
+# The turn deadline (ERP AI Settings) is the real limit; rounds only stop a loop that never ends.
+MAX_ROUNDS = 6
+RESULT_CHARS = 8000
 
 LABELS = {
 	"describe_doctype": ("مخطط نوع المستند", "Read DocType"),
@@ -181,7 +183,7 @@ TOOL_SPECS = [
 		"type": "function",
 		"function": {
 			"name": "describe_report",
-			"description": "A report's filters (required ones, options, and the default Desk would use) or, for Report Builder, its saved columns, filters and group by. Call before run_report.",
+			"description": "A report's filters (required ones, options, and the default Desk would use) or, for Report Builder, its saved columns, filters and group by. Optional: run_report applies Desk's defaults itself, so call this only when you need filter names or options.",
 			"parameters": {
 				"type": "object",
 				"properties": {"report_name": {"type": "string"}},
@@ -202,7 +204,7 @@ TOOL_SPECS = [
 			"parameters": {
 				"type": "object",
 				"properties": {
-					"report_name": {"type": "string"},
+					"report_name": {"type": "string", "description": "The exact report name, or words for it (e.g. stock balance); matched_report says which report was used"},
 					"filters": {"type": "object", "description": "{fieldname: value}; Report Builder also takes {fieldname: [operator, value]}"},
 					"limit": {"type": "integer", "description": "Rows to return, default 50, at most 200"},
 				},
@@ -928,6 +930,34 @@ def _filters_text(filters) -> str:
 	return ", ".join(bits)[:160]
 
 
+def fit_result(result, limit: int = RESULT_CHARS) -> str:
+	"""Valid JSON within the limit: drop rows from the longest list and say so, never cut the string."""
+	text = json.dumps(result, ensure_ascii=False, default=str)
+	if len(text) <= limit or not isinstance(result, dict):
+		return text if len(text) <= limit else json.dumps({"error": "result too large", "type": type(result).__name__})
+	out = dict(result)
+	for _ in range(40):
+		lists = [(len(json.dumps(v, ensure_ascii=False, default=str)), k) for k, v in out.items() if isinstance(v, list) and len(v) > 1]
+		if not lists:
+			break
+		_size, key = max(lists)
+		full = len(result[key])
+		out[key] = out[key][: max(1, len(out[key]) // 2)]
+		out.setdefault("truncated", {})[key] = {"shown": len(out[key]), "of": full}
+		out["note"] = "Some rows were left out to fit. Say the list is partial, or ask for fewer fields or a narrower filter."
+		text = json.dumps(out, ensure_ascii=False, default=str)
+		if len(text) <= limit:
+			return text
+	# Long strings (e.g. a manual excerpt) are shortened field by field.
+	for key, value in list(out.items()):
+		if isinstance(value, str) and len(value) > 1000:
+			out[key] = value[:1000] + " …"
+	text = json.dumps(out, ensure_ascii=False, default=str)
+	if len(text) <= limit:
+		return text
+	return json.dumps({"error": "result too large to send", "keys": sorted(out)[:30], "note": out.get("note")}, ensure_ascii=False)
+
+
 def run_tool_loop(
 	system: str,
 	user: str,
@@ -1014,7 +1044,7 @@ def run_tool_loop(
 				{
 					"role": "tool",
 					"tool_call_id": call.get("id") or name,
-					"content": json.dumps(result, ensure_ascii=False, default=str)[:8000],
+					"content": fit_result(result),
 				}
 			)
 			if pending and pending.get("status") in ("pending", "need_input", "failed"):
