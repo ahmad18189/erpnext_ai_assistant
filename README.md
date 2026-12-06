@@ -574,4 +574,4 @@ MIT — see [`license.txt`](license.txt).
 
 Built by **Ahmed Abdelrahman** (أحمد عبد الرحمن), CTO & ERP/AI consultant. I help companies get more from ERPNext/Frappe and put AI to work on their business data: RAG, AI agents, Arabic/English assistants, integrations and fractional CTO advice.
 
-Need help with this project or something similar? [LinkedIn](https://www.linkedin.com/in/ahmad18189/) · [GitHub](https://github.com/ahmad18189) · [ahmad18189@gmail.com](mailto:ahmad18189@gmail.com)
+Need help with this project or something similar? [Website](https://ahmad18189.github.io/) · [LinkedIn](https://www.linkedin.com/in/ahmad18189/) · [GitHub](https://github.com/ahmad18189) · [ahmad18189@gmail.com](mailto:ahmad18189@gmail.com)
