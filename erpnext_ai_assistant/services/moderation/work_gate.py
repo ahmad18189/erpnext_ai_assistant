@@ -75,7 +75,42 @@ WORK_CUES = [
 	r"فرصة",
 	r"عمولة",
 	r"ضريبة",
+	# Everyday work words that name no ERPNext module: tasks, reports, sales, purchases, payments, projects.
+	r"\bto-?dos?\b",
+	r"\btasks?\b",
+	r"\breports?\b",
+	r"\bsales\b",
+	r"\bpurchases?\b",
+	r"\bpayments?\b",
+	r"\bprojects?\b",
+	r"\bwarehouses?\b",
+	r"مهام",
+	r"مهم[هة]",
+	r"تقرير",
+	r"تقارير",
+	r"مبيعات",
+	r"مشتريات",
+	r"مورد",
+	r"دفع[هة]",
+	r"مدفوعات",
+	r"مشروع",
+	r"مشاريع",
+	r"مستودع",
 ]
+
+
+def _names_a_doctype(message: str, route: str | None) -> bool:
+	"""The message names a DocType on this site, in Arabic or English: that is a work question."""
+	try:
+		from erpnext_ai_assistant.services.targeting import match_doctype
+
+		return bool(match_doctype(message, route))
+	except Exception:
+		return False
+
+
+# Words in an app title that say nothing about the app ("The ERPNext-AI-Assistant" must not make "the" a work word).
+_TITLE_NOISE = {"the", "and", "for", "app", "apps", "with", "your", "our", "new", "pro", "plus", "assistant", "framework"}
 
 
 def _installed_app_tokens() -> set[str]:
@@ -98,7 +133,7 @@ def _installed_app_tokens() -> set[str]:
 				if isinstance(title, str) and title.strip():
 					tokens.add(title.lower())
 					for part in re.split(r"\W+", title.lower()):
-						if len(part) >= 3:
+						if len(part) >= 3 and part not in _TITLE_NOISE:
 							tokens.add(part)
 			except Exception:
 				pass
@@ -132,7 +167,8 @@ def is_work_related(message: str, route: str | None = None) -> bool:
 
 	# Questions about any installed / custom app on this site are workplace-scoped
 	for token in _installed_app_tokens():
-		if token and token in raw:
+		# Whole words only: the app "hr" is not in "three".
+		if token and token not in _TITLE_NOISE and re.search(rf"(?<!\w){re.escape(token)}(?!\w)", raw):
 			return True
 	if re.search(r"\b(app|module|addon|plugin)\b", raw) and re.search(
 		r"\b(tell|about|what|explain|describe|how|installed|custom|site)\b", raw
@@ -149,7 +185,7 @@ def is_work_related(message: str, route: str | None = None) -> bool:
 	for pat in WORK_CUES:
 		if re.search(pat, combined, re.I):
 			return True
-	return False
+	return _names_a_doctype(message, route)
 
 
 def refusal_texts(settings) -> tuple[str, str]:

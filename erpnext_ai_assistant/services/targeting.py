@@ -717,7 +717,7 @@ _EXCLUDE = (
 )
 
 
-def _query_filters(doctype: str, plan: dict, text: str | None, lang: str):
+def _query_filters(doctype: str, plan: dict, text: str | None, lang: str, with_state: bool = True):
 	"""Frappe filter list: the date window, the linked party, then a status the user told us to skip."""
 	filters = []
 	start, end = _month_window(text)
@@ -733,7 +733,7 @@ def _query_filters(doctype: str, plan: dict, text: str | None, lang: str):
 	if covered_problem:
 		return filters, "", covered_problem, False
 	filters.extend(covered)
-	state_filters, state_note = state_filters_for(doctype, text, lang)
+	state_filters, state_note = state_filters_for(doctype, text, lang) if with_state else ([], "")
 	filters.extend(state_filters)
 	notes = [part for part in (state_note, note, exclude_note, covered_note) if part]
 	joiner = "، " if lang == "ar" else ", "
@@ -765,16 +765,63 @@ _STATE_WORDS = (
 
 
 def state_filters_for(doctype: str, text: str | None, lang: str) -> tuple[list, str]:
-	"""Turn "submitted", "overdue", "مسودة" into docstatus/status filters this DocType supports."""
+	"""Turn "submitted", "overdue", "مسودة" into docstatus/status filters this DocType supports.
+
+	Two states of one field ("open versus closed") mean either one, never both at once."""
+	parts = _state_parts(doctype, text, lang)
+	if len(parts) < 2:
+		return (parts[0][0], parts[0][1]) if parts else ([], "")
+	filters, grouped = [], {}
+	for part_filters, _note in parts:
+		for row in part_filters:
+			if row[1] in ("status", "docstatus") and row[2] == "=":
+				grouped.setdefault(row[1], []).append(row[3])
+			else:
+				filters.append(row)
+	for field, values in grouped.items():
+		values = list(dict.fromkeys(values))
+		filters.append([doctype, field, "=", values[0]] if len(values) == 1 else [doctype, field, "in", values])
+	joiner = " أو " if lang == "ar" else " or "
+	return filters, joiner.join(note for _f, note in parts)
+
+
+def state_breakdown(doctype: str, text: str | None, lang: str) -> list[tuple[str, int]]:
+	"""One count per state when the question names two or more ("open versus closed"), else nothing."""
+	parts = _state_parts(doctype, text, lang)
+	if len(parts) < 2:
+		return []
+	plan = _summary_plan(frappe.get_meta(doctype))
+	base, _note, problem, empty = _query_filters(doctype, plan, text, lang, with_state=False)
+	if problem or empty:
+		return []
+	return [(note, _sql_total(doctype, base + part_filters)) for part_filters, note in parts]
+
+
+def format_breakdown(doctype: str, rows: list[tuple[str, int]], lang: str) -> str:
+	label = _tr(doctype, lang) or doctype
+	top = max(count for _note, count in rows)
+	leaders = [note for note, count in rows if count == top]
+	if lang == "ar":
+		listed = "، ".join(f"{note} {count}" for note, count in rows)
+		tail = "العددان متساويان." if len(leaders) > 1 else f"الأكثر: {leaders[0]}."
+		return f"سجلات {label} الظاهرة لك: {listed}. {tail}"
+	listed = ", ".join(f"{note} {count}" for note, count in rows)
+	tail = "They are equal." if len(leaders) > 1 else f"The larger is {leaders[0]}."
+	return f"{label} records you can see: {listed}. {tail}"
+
+
+def _state_parts(doctype: str, text: str | None, lang: str) -> list[tuple[list, str]]:
+	"""(filters, note) for each state word in the text that this DocType supports."""
 	norm = normalize_arabic(text)
 	if not norm:
-		return [], ""
+		return []
 	meta = frappe.get_meta(doctype)
 	status_df = meta.get_field("status")
 	options = {line.strip() for line in ((status_df.options if status_df else "") or "").split("\n") if line.strip()}
 	words = norm.split()
-	filters, notes, used = [], [], set()
+	parts, used = [], set()
 	for phrases, docstatus, option, note_en, note_ar in _STATE_WORDS:
+		filters = []
 		hit = next((p for p in phrases if _has(norm, p)), None)
 		if not hit or any(hit in other for other in used):
 			continue
@@ -783,7 +830,7 @@ def state_filters_for(doctype: str, text: str | None, lang: str) -> tuple[list, 
 			continue
 		if option == "Unpaid" and meta.has_field("outstanding_amount"):
 			# People mean "still owes money": Unpaid, Overdue, and Partly Paid in ERPNext terms.
-			filters += [[doctype, "docstatus", "=", 1], [doctype, "outstanding_amount", ">", 0]]
+			filters = [[doctype, "docstatus", "=", 1], [doctype, "outstanding_amount", ">", 0]]
 		elif docstatus is not None and meta.is_submittable:
 			filters.append([doctype, "docstatus", "=", docstatus])
 		elif option and option in options:
@@ -791,8 +838,8 @@ def state_filters_for(doctype: str, text: str | None, lang: str) -> tuple[list, 
 		else:
 			continue
 		used.add(hit)
-		notes.append(note_ar if lang == "ar" else note_en)
-	return filters, ("، " if lang == "ar" else ", ").join(notes)
+		parts.append((filters, note_ar if lang == "ar" else note_en))
+	return parts
 
 
 def _select_exclusions(doctype: str, plan: dict, text: str | None, lang: str):
@@ -1502,5 +1549,6 @@ def _has(norm: str, phrase: str) -> bool:
 		return phrase in norm
 	# Arabic tokens may appear with the definite article ال (المهام، العملاء).
 	if re.search(r"[\u0600-\u06FF]", phrase):
-		return bool(re.search(rf"(?<!\w)(?:ال)?{re.escape(phrase)}(?!\w)", norm, re.UNICODE))
+		# and with "and" joined on: المفتوحة والمغلقة.
+		return bool(re.search(rf"(?<!\w)و?(?:ال)?{re.escape(phrase)}(?!\w)", norm, re.UNICODE))
 	return bool(re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", norm, re.UNICODE))

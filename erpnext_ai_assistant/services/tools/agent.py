@@ -557,8 +557,10 @@ def _targeted_turn(user: str, chat_id: str | None, lang: str, step, planned: dic
 	from erpnext_ai_assistant.services.schema import extract_field_values
 	from erpnext_ai_assistant.services.targeting import (
 		filtered_count,
+		format_breakdown,
 		format_count,
 		interpret,
+		state_breakdown,
 		summarize_doctype,
 	)
 
@@ -591,6 +593,17 @@ def _targeted_turn(user: str, chat_id: str | None, lang: str, step, planned: dic
 		step("tool-1", "عدد السجلات", "Count records", "count_records", "done", detail=str(total), detail_ar=str(total))
 		if problem:
 			return {"answer": problem, "pending": None, "signals": []}
+		try:
+			breakdown = state_breakdown(doctype, user, lang)
+		except frappe.PermissionError:
+			breakdown = []
+		if breakdown:
+			# "open versus closed": one number per state, not one number for both.
+			return {
+				"answer": format_breakdown(doctype, breakdown, lang),
+				"pending": None,
+				"signals": [{"kind": "had_data", "action": "count_records", "doctype": doctype, "total": int(total or 0)}],
+			}
 		answer = format_count(doctype, int(total or 0), lang)
 		if note:
 			answer = answer[:-1] + f" ({note})."
