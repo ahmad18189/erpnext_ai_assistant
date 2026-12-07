@@ -424,7 +424,10 @@ def _run_query(doc, filters: dict, limit: int) -> dict:
 			"message": "Ask the user for: " + ", ".join(missing),
 		}
 	js_filters = [{k: f[k] for k in ("fieldname", "fieldtype", "options")} for f in declared if isinstance(f.get("options"), str)]
-	data = _run(report_name=doc.name, filters=filters, js_filters=js_filters, are_default_filters=False)
+	import inspect
+
+	extra = {"js_filters": js_filters} if "js_filters" in inspect.signature(_run).parameters else {}  # Frappe 16 only
+	data = _run(report_name=doc.name, filters=filters, are_default_filters=False, **extra)
 	if data.get("prepared_report") and not data.get("result"):
 		return _queue_prepared(doc, filters)
 	cols = [_column(c) for c in data.get("columns") or []]
@@ -478,7 +481,8 @@ def _column(c) -> dict:
 		parts = c.split(":")
 		fieldtype = (parts[1].split("/")[0] if len(parts) > 1 and parts[1] else "Data") or "Data"
 		return {"fieldname": frappe.scrub(parts[0]), "label": parts[0], "fieldtype": fieldtype}
-	c = frappe._dict(c)
+	# Frappe 15's Report Builder hands back DocField objects, Frappe 16 plain dicts.
+	c = frappe._dict(c.as_dict() if hasattr(c, "as_dict") else c)
 	return {"fieldname": c.fieldname or frappe.scrub(c.label or ""), "label": strip_html(str(c.label or c.fieldname or "")), "fieldtype": c.fieldtype or "Data"}
 
 
