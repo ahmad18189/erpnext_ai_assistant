@@ -1018,7 +1018,7 @@ def _filter_in(doctype: str, field: str, filters: list):
 def _span_doctypes(party: str) -> list[dict]:
 	"""Submitted from/to documents linked to this party. Not allocations or ledgers."""
 	key = f"erp_ai_span_v1:{party}"
-	cached = frappe.cache().get_value(key)
+	cached = frappe.cache().get_value(key, expires=True)
 	if isinstance(cached, list):
 		return cached
 	rows = frappe.db.sql(

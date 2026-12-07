@@ -104,7 +104,7 @@ def _import_columns(doctype: str) -> list[dict]:
 
 def _template_index() -> list[dict]:
 	key = f"erp_ai_import_templates:{frappe.session.user}"
-	cached = frappe.cache().get_value(key)
+	cached = frappe.cache().get_value(key, expires=True)
 	if cached:
 		return cached
 	names = frappe.get_all("DocType", filters={"istable": 0, "issingle": 0}, pluck="name")

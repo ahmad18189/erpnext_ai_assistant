@@ -393,7 +393,7 @@ def resolve_doctype(text: str) -> str | None:
 	"""Match a business DocType named in the message. Skips system DocTypes."""
 	raw = text or ""
 	lower = raw.lower()
-	names = frappe.cache().get_value("erp_ai_writable_doctypes")
+	names = frappe.cache().get_value("erp_ai_writable_doctypes", expires=True)
 	if not names:
 		names = frappe.get_all("DocType", filters={"istable": 0, "issingle": 0}, pluck="name")
 		names = [n for n in names if n not in DENIED_DOCTYPES]

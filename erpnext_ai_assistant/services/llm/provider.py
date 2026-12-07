@@ -234,7 +234,7 @@ def alert_admins(code: int):
 	"""Tell System Managers (and the notify roles) once a day per error code. Never raises."""
 	try:
 		key = f"erp_ai_key_alert:{code}:{date.today().isoformat()}"
-		if frappe.cache.get_value(key):
+		if frappe.cache.get_value(key, expires=True):
 			return
 		frappe.cache.set_value(key, 1, expires_in_sec=60 * 60 * 26)
 		settings = frappe.get_single("ERP AI Settings")
@@ -333,7 +333,9 @@ def _consume_call_quota(settings, lang: str):
 	user = frappe.session.user or "Guest"
 	cap = _stored_int(settings, "max_calls_per_user_day", 100)
 	key = f"erp_ai_calls:{user}:{date.today().isoformat()}"
-	used = int(frappe.cache().get_value(key) or 0)
+	# expires=True: on Frappe 15 a plain read is remembered for the rest of the request, so the second
+	# model call of a turn would still read the old count.
+	used = int(frappe.cache().get_value(key, expires=True) or 0)
 	if used >= cap:
 		raise CallLimitExceeded(lang)
 	frappe.cache().set_value(key, used + 1, expires_in_sec=60 * 60 * 36)

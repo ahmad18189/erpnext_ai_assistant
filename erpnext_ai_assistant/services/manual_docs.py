@@ -47,7 +47,7 @@ def search_manual(query: str, limit: int = 3) -> list[dict]:
 	limit = max(1, min(int(limit or 3), MAX_PASSAGES))
 	search_q = _expand_query(q)
 	cache_key = f"erp_ai_manual:{getattr(frappe.local, 'site', '')}:{normalize_arabic(search_q)[:80]}:{limit}"
-	cached = frappe.cache().get_value(cache_key)
+	cached = frappe.cache().get_value(cache_key, expires=True)
 	if cached:
 		return cached
 
@@ -132,7 +132,7 @@ def _search_remote(query: str) -> list[dict]:
 def _fetch_page(route: str) -> dict | None:
 	route = (route or "").strip().lstrip("/")
 	page_key = f"erp_ai_manual_page:{getattr(frappe.local, 'site', '')}:{route}"
-	cached = frappe.cache().get_value(page_key)
+	cached = frappe.cache().get_value(page_key, expires=True)
 	if cached:
 		return cached
 	url = DOCS_BASE + PAGE_METHOD + "?" + urllib.parse.urlencode({"route": route})

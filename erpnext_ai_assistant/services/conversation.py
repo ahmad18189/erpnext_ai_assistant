@@ -63,7 +63,7 @@ def get_chat_summary(chat_name: str) -> str:
 	if val:
 		return str(val)
 	# Fallback: session facts stored as JSON in a Data field we may not have — use Memory-like cache
-	cached = frappe.cache().get_value(f"erp_ai_chat_summary:{chat_name}")
+	cached = frappe.cache().get_value(f"erp_ai_chat_summary:{chat_name}", expires=True)
 	return str(cached or "")
 
 
