@@ -482,7 +482,7 @@ def _column(c) -> dict:
 		fieldtype = (parts[1].split("/")[0] if len(parts) > 1 and parts[1] else "Data") or "Data"
 		return {"fieldname": frappe.scrub(parts[0]), "label": parts[0], "fieldtype": fieldtype}
 	# Frappe 15's Report Builder hands back DocField objects, Frappe 16 plain dicts.
-	c = frappe._dict(c.as_dict() if hasattr(c, "as_dict") else c)
+	c = frappe._dict(c if isinstance(c, dict) else c.as_dict())
 	return {"fieldname": c.fieldname or frappe.scrub(c.label or ""), "label": strip_html(str(c.label or c.fieldname or "")), "fieldtype": c.fieldtype or "Data"}
 
 
