@@ -16,6 +16,19 @@ class ERPAISettings(Document):
 
 		return check_key(self)
 
+	def on_update(self):
+		if self.has_value_changed("flow_tools_enabled"):
+			from erpnext_ai_assistant.services import flow
+
+			flow.set_agent_enabled(bool(self.flow_tools_enabled))
+
+	@frappe.whitelist()
+	def flow_status(self):
+		frappe.only_for("System Manager")
+		from erpnext_ai_assistant.services import flow
+
+		return flow.status(self)
+
 	@frappe.whitelist()
 	def rebuild_rdf(self):
 		frappe.only_for("System Manager")

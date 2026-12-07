@@ -196,3 +196,10 @@ Panel Subtitle,العنوان الفرعي
 Panel Hint,تلميح اللوحة
 Panel Hint EN,تلميح اللوحة بالإنجليزية
 Panel Text,نص اللوحة
+Frappe Flow,Frappe Flow
+Panel Model Source,مصدر نموذج اللوحة
+Flow Model,نموذج Flow
+Offer the Assistant in Frappe Flow,إتاحة المساعد داخل Frappe Flow
+Automatic,تلقائي
+Own API key,مفتاح API الخاص
+Check Frappe Flow,فحص Frappe Flow

@@ -335,6 +335,42 @@
    "description": "0 means no limit."
   },
   {
+   "fieldname": "tab_flow",
+   "fieldtype": "Tab Break",
+   "label": "Frappe Flow"
+  },
+  {
+   "fieldname": "sec_flow",
+   "fieldtype": "Section Break",
+   "label": "Frappe Flow",
+   "description": "Frappe Flow is the AI assistant built into Frappe from v16.60. When it is on this site, the panel can use a model already connected in Flow, and Flow chats can use this assistant's tools and agent. On an older Frappe these settings do nothing. Press Check Frappe Flow to see what this site has."
+  },
+  {
+   "fieldname": "model_source",
+   "fieldtype": "Select",
+   "label": "Panel Model Source",
+   "options": "Automatic\nOwn API key\nFrappe Flow",
+   "default": "Automatic",
+   "description": "Automatic: the API key on the Model tab when one is set, otherwise a model connected in Frappe Flow. Frappe Flow: Flow's model first, and the API key keeps the panel working if Flow has none. Own API key: never use Flow."
+  },
+  {
+   "fieldname": "flow_model",
+   "fieldtype": "Data",
+   "label": "Flow Model",
+   "description": "The title of a model under Flow → Settings → Models. Blank uses the first enabled chat model. Calls still count toward Max Calls Per User Per Day."
+  },
+  {
+   "fieldname": "col_flow",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "flow_tools_enabled",
+   "fieldtype": "Check",
+   "label": "Offer the Assistant in Frappe Flow",
+   "default": "1",
+   "description": "Adds the agent erpnext_ai_assistant/assistant and this app's tools to Flow on the next bench migrate. Tools run as the person chatting. A change is only prepared: it waits for Approve in the panel under History → MCP requests. Also needs Allow Pending Writes."
+  },
+  {
    "fieldname": "tab_retention",
    "fieldtype": "Tab Break",
    "label": "Retention"
@@ -384,5 +420,5 @@
  "sort_field": "modified",
  "sort_order": "DESC",
  "links": [],
- "modified": "2026-12-01 18:00:00.000000"
+ "modified": "2026-12-07 12:00:00.000000"
 }

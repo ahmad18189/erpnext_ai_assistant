@@ -150,6 +150,8 @@ def _ensure_settings():
 		"temperature": 0.2,
 		"max_tokens": 2048,
 		"max_calls_per_user_day": 100,
+		"model_source": "Automatic",
+		"flow_tools_enabled": 1,
 		"turn_deadline_seconds": 90,
 		"max_memory_items_per_user": 20,
 		"panel_title": "ERP Assistant",

@@ -1,7 +1,12 @@
-"""OpenAI chat completions — called last in run_chat.
+"""Chat completions — called last in run_chat.
 
-API key lives in ERP AI Settings → API Key (Password field), or site_config
-`erp_ai_openai_api_key` / env OPENAI_API_KEY. Never commit keys to git.
+Two places a model can come from (ERP AI Settings → Frappe Flow → Panel Model Source):
+
+- The app's own OpenAI-compatible key: ERP AI Settings → API Key (Password field), or site_config
+  `erp_ai_openai_api_key` / env OPENAI_API_KEY. Never commit keys to git.
+- A model connected in Frappe Flow (Frappe ≥ 16.60), through `services.flow`.
+
+`model_route` picks one. Quota, turn deadline and the audit row apply to both.
 """
 
 from __future__ import annotations
@@ -22,6 +27,11 @@ LIMIT_AR = "بلغت حد الاستدعاءات اليومي. حاول مرة �
 LIMIT_EN = "You reached today's call limit. Try again tomorrow."
 DEADLINE_AR = "انتهى وقت هذا الدور قبل استدعاء النموذج."
 DEADLINE_EN = "This turn ran out of time before another model call."
+
+
+SOURCE_AUTO = "Automatic"
+SOURCE_OWN = "Own API key"
+SOURCE_FLOW = "Frappe Flow"
 
 
 class CallLimitExceeded(Exception):
@@ -56,6 +66,44 @@ def get_openai_api_key(settings=None) -> str | None:
 	)
 
 
+def model_route(settings=None) -> dict | None:
+	"""Where the panel's model calls go, or None when no model is set up.
+
+	{"source": "own", "api_key", "base", "model"} or {"source": "flow", "model": <Flow Model name>}.
+	Automatic: the app's own key when one is set, else Frappe Flow. Frappe Flow: Flow first, and the
+	own key keeps the panel working while Flow has no model. Own API key: never Flow.
+	"""
+	settings = settings or frappe.get_single("ERP AI Settings")
+	source = (settings.get("model_source") or SOURCE_AUTO).strip()
+
+	def own():
+		api_key = get_openai_api_key(settings)
+		if not api_key:
+			return None
+		return {
+			"source": "own",
+			"api_key": api_key,
+			"base": (settings.get("provider_base_url") or DEFAULT_OPENAI_BASE).rstrip("/"),
+			"model": settings.get("model") or DEFAULT_MODEL,
+		}
+
+	def flow():
+		from erpnext_ai_assistant.services import flow as flow_bridge
+
+		name = flow_bridge.pick_model(settings)
+		return {"source": "flow", "model": name} if name else None
+
+	if source == SOURCE_OWN:
+		return own()
+	if source == SOURCE_FLOW:
+		return flow() or own()
+	return own() or flow()
+
+
+def has_model(settings=None) -> bool:
+	return bool(model_route(settings))
+
+
 def complete(
 	system: str,
 	user: str,
@@ -70,10 +118,7 @@ def complete(
 	settings = frappe.get_single("ERP AI Settings")
 	if not settings.enabled:
 		return _fallback(user, tool_context)
-	api_key = get_openai_api_key(settings)
-	base = (settings.provider_base_url or DEFAULT_OPENAI_BASE).rstrip("/")
-	model = settings.model or DEFAULT_MODEL
-	if not api_key:
+	if not model_route(settings):
 		return _fallback(user, tool_context)
 
 	messages = build_messages(
@@ -86,7 +131,7 @@ def complete(
 	)
 
 	try:
-		message = chat_message(messages, tools=None, settings=settings, api_key=api_key, base=base, model=model)
+		message = chat_message(messages, tools=None, settings=settings)
 		return message.get("content") or ""
 	except CallLimitExceeded as exc:
 		return str(exc)
@@ -109,14 +154,21 @@ def chat_message(
 ) -> dict:
 	"""One chat completion. Returns the assistant message, including tool_calls when tools are set."""
 	settings = settings or frappe.get_single("ERP AI Settings")
-	api_key = api_key or get_openai_api_key(settings)
-	base = (base or settings.provider_base_url or DEFAULT_OPENAI_BASE).rstrip("/")
-	model = model or settings.model or DEFAULT_MODEL
+	route = None
 	if not api_key:
-		raise frappe.ValidationError("No model key")
+		route = model_route(settings)
+		if not route:
+			raise frappe.ValidationError("No model key")
 
 	_check_turn_deadline(lang)
 	_consume_call_quota(settings, lang)
+
+	if route and route["source"] == "flow":
+		return _flow_message(route["model"], messages, tools, settings, chat_id)
+
+	api_key = api_key or route["api_key"]
+	base = (base or settings.provider_base_url or DEFAULT_OPENAI_BASE).rstrip("/")
+	model = model or settings.model or DEFAULT_MODEL
 
 	payload = {
 		"model": model,
@@ -146,6 +198,26 @@ def chat_message(
 			alert_admins(exc.code)
 		raise
 	return data["choices"][0]["message"]
+
+
+def _flow_message(model_name: str, messages: list[dict], tools: list | None, settings, chat_id: str | None) -> dict:
+	"""The same call through a model connected in Frappe Flow."""
+	from erpnext_ai_assistant.services import flow as flow_bridge
+
+	_audit_provider_call(messages, tools, len(json.dumps(messages, default=str).encode()), chat_id)
+	try:
+		return flow_bridge.completion(
+			model_name,
+			messages,
+			tools=tools,
+			temperature=float(settings.temperature or 0.2),
+			max_tokens=int(settings.max_tokens or 2048),
+		)
+	except Exception as exc:
+		code = getattr(exc, "status_code", None)
+		if code in ALERT_CODES:
+			alert_admins(code)
+		raise
 
 
 # 401/403: the key is wrong or revoked. 404: the model name is wrong. 429: out of credit or rate-limited.
@@ -193,11 +265,12 @@ def alert_admins(code: int):
 def check_key(settings=None) -> dict:
 	"""One tiny request to the provider. Used by the Test model key button. No quota, no audit row."""
 	settings = settings or frappe.get_single("ERP AI Settings")
-	api_key = get_openai_api_key(settings)
-	base = (settings.provider_base_url or DEFAULT_OPENAI_BASE).rstrip("/")
-	model = settings.model or DEFAULT_MODEL
-	if not api_key:
-		return {"ok": False, "status": None, "message": "No API key is set."}
+	route = model_route(settings)
+	if not route:
+		return {"ok": False, "status": None, "message": "No API key is set, and Frappe Flow has no connected model."}
+	if route["source"] == "flow":
+		return _check_flow_model(route["model"])
+	api_key, base, model = route["api_key"], route["base"], route["model"]
 	body = json.dumps({"model": model, "max_tokens": 1, "messages": [{"role": "user", "content": "ping"}]}).encode()
 	req = urllib.request.Request(
 		f"{base}/chat/completions",
@@ -212,6 +285,18 @@ def check_key(settings=None) -> dict:
 		return {"ok": False, "status": exc.code, "message": ALERT_TEXT.get(exc.code, f"The provider returned HTTP {exc.code}.")}
 	except Exception as exc:
 		return {"ok": False, "status": None, "message": f"Could not reach {base}: {type(exc).__name__}"}
+
+
+def _check_flow_model(model_name: str) -> dict:
+	from erpnext_ai_assistant.services import flow as flow_bridge
+
+	try:
+		flow_bridge.completion(model_name, [{"role": "user", "content": "ping"}], max_tokens=16, timeout=20)
+		return {"ok": True, "status": 200, "message": f"Frappe Flow's model {model_name} works."}
+	except Exception as exc:
+		code = getattr(exc, "status_code", None)
+		text = ALERT_TEXT.get(code) if code in ALERT_CODES else f"Frappe Flow's model {model_name} failed: {type(exc).__name__}"
+		return {"ok": False, "status": code, "message": text}
 
 
 def begin_turn_deadline(settings=None):

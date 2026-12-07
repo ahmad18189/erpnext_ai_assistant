@@ -72,17 +72,18 @@ Today the assistant can:
 - Explain a how-to step from the ERPNext manual when ERPNext is installed.
 - Remember a fact about you after you tick confirm.
 
-You bring an OpenAI-compatible key and keep it in ERP AI Settings. The panel runs on your site.
+You bring an OpenAI-compatible key and keep it in ERP AI Settings. On Frappe v16.60 or later the panel can use a model already connected in [Frappe Flow](#frappe-flow) instead. The panel runs on your site.
 
-## Three ways to talk to it
+## Four ways to talk to it
 
 | Where | Who it suits | How |
 |---|---|---|
 | **The panel in Desk** | Everyone who signs in to Desk | Click the assistant button on any Desk or app page. Type or paste in Arabic or English, attach a file, press Approve on a card. |
 | **Claude, ChatGPT, Cursor and other MCP clients** | People who already work in an AI app, and developers | Connect the app to `https://<your site>/api/method/erpnext_ai_assistant.api.mcp.handle`. The AI app uses the same tools as the panel, as you, and any change waits for Approve in the panel. See [Connect over MCP](#connect-over-mcp-claude-chatgpt-cursor). |
+| **Frappe Flow** (Frappe v16.60+) | Teams that already chat in Flow | Pick the agent `erpnext_ai_assistant/assistant` in a Flow chat. It uses the same tools as the panel, as you, and any change waits for Approve in the panel. See [Frappe Flow](#frappe-flow). |
 | **The HTTP API** | Your own scripts, bots and apps | `POST /api/method/erpnext_ai_assistant.api.chat.run` with `message`, using a Frappe API key. See [API surface](#api-surface-session-user). |
 
-All three run as the signed-in user, with that user's roles. None of them can save a record without the person pressing Approve.
+All four run as the signed-in user, with that user's roles. None of them can save a record without the person pressing Approve.
 
 ## What it covers in each area
 
@@ -136,6 +137,7 @@ A companion for the Frappe site a company already runs: ask in the language you 
 - Everyday Arabic: Saudi, Gulf, Egyptian and Levantine wording is translated and matched to the DocTypes and reports on your site.
 - Reports: find, describe and run Query, Script, Custom and Report Builder reports as the user.
 - MCP server: Claude, Cursor and other MCP clients use the same tools, with writes still waiting for Approve.
+- Frappe Flow (Frappe v16.60+): the panel can use a model connected in Flow, and Flow chats can use the assistant's tools and agent.
 - A Test model key button and an alert to System Managers when the provider rejects the key.
 - Retention settings that delete old chats, audit rows and abuse events on a schedule.
 
@@ -192,7 +194,10 @@ Arabic and English. One button switches the panel. An Arabic question gets an Ar
 Companies that already use Frappe or ERPNext and want staff to ask from the Desk they open every day.
 
 **Do I need another subscription for the chat?**  
-You need your own model key. The panel itself is part of this app.
+You need a model: your own key, or on Frappe v16.60 or later a model already connected in Frappe Flow. The panel itself is part of this app.
+
+**Frappe now has its own assistant, Flow. Does this app still work?**  
+Yes. The panel works as before on any Frappe v16 site. Where Flow is present the two share models and tools: see [Frappe Flow](#frappe-flow).
 
 ## Support
 
@@ -232,6 +237,8 @@ A new site gets a working starting point: settings, the Frappe helper, and the c
 Keep the key on the server. It does not belong in this repository. Install never writes the key, and it never overwrites a value you already saved, including a daily call cap of 0.
 
 Optional Settings fields: `provider_base_url` (default OpenAI), `model` (default `gpt-4o-mini`), temperature, max tokens, panel title and hints, Overlay Pages, and abuse thresholds.
+
+On Frappe v16.60 or later with a model connected in Frappe Flow, you can skip the key: see [Frappe Flow](#frappe-flow).
 
 The panel opens on `/desk`, `/app`, and each installed app route from `add_to_apps_screen` or `app_icon_route`. Add or hide a path under ERP AI Settings → Overlay Pages.
 
@@ -319,7 +326,53 @@ curl -s https://erp.example.com/api/method/erpnext_ai_assistant.api.mcp.handle -
 - **Transport:** Streamable HTTP, one JSON response per request, no server session (protocol versions 2025-11-25, 2025-06-18 and 2025-03-26). Tools only, no resources or prompts yet.
 - **Frappe's built-in MCP:** newer Frappe v16 releases also ship a generic MCP server at `/api/v2/mcp`, with document tools (create, update, delete) that save at once. This app's server is the one with Arabic matching and Approve cards; both can be connected side by side.
 
-### A spreadsheet in the chat
+## Frappe Flow
+
+Frappe Flow is the AI assistant built into Frappe from v16.60. This app works with it in both directions, and works the same as before on a site without it. Nothing here is required: on an older Frappe v16 the settings below do nothing.
+
+| With Flow on the site | What you get |
+|---|---|
+| **The panel uses Flow's models** | No second API key. The panel can answer through any chat model connected in Flow (Anthropic, OpenAI, Gemini, an OpenAI-compatible server, and the others Flow supports). |
+| **Flow uses the assistant's tools** | An agent named `erpnext_ai_assistant/assistant` appears in Flow, with the same tools as the panel and the MCP server: Arabic matching, counts, lists, the site's reports, and `propose_write`. |
+
+The panel keeps working from its own chats either way. Its fixed rules, the abuse filter, the work-only gate, the daily call cap and the audit log apply whichever model answers.
+
+### Which model the panel uses
+
+ERP AI Settings → **Frappe Flow** → **Panel Model Source**:
+
+| Choice | The panel calls |
+|---|---|
+| **Automatic** (default) | The API key on the Model tab when one is set. With no key, a model connected in Flow. |
+| **Frappe Flow** | Flow's model first. If Flow has no connected model, the API key keeps the panel working. |
+| **Own API key** | Only the API key. Flow is never used. |
+
+**Flow Model** names the model to use, by its title under Flow → Settings → Models. Blank uses the first enabled chat model. Temperature and max tokens come from the Model tab, unless the Flow Model has its own Extra Params. Every call counts toward **Max Calls Per User Per Day**.
+
+A System Manager picks the model here for everyone who uses the panel, so panel users do not need the **Flow User** role. **Test model key** tests whichever model the panel would use.
+
+### The assistant inside Flow
+
+1. Connect a model in Flow (open `/flow` as a System Manager).
+2. Keep **Offer the Assistant in Frappe Flow** ticked (the default), then run `bench --site your.site migrate`. Flow adds the agent and the tools on migrate.
+3. In a Flow chat, pick the agent `erpnext_ai_assistant/assistant`.
+
+What to know:
+
+- **Tools run as the person chatting**, with their roles, office scope and field-level permissions. Blocked users and website users are refused.
+- **A change is still only prepared.** `propose_write` makes a card under assistant panel → History → **MCP requests**, marked "Frappe Flow". It waits for Approve there, whatever approval mode the Flow chat is in. Flow's own built-in agent has separate tools that follow Flow's approval mode.
+- **Every call is logged:** one `flow_tool` row in **ERP AI Audit Log** per tool call. Tokens and cost are on Flow's own **Flow Run**.
+- **The agent's model** is set when the agent is first added. Change it later in Flow → Settings → Agents.
+- **Turning it off:** clear **Offer the Assistant in Frappe Flow**. The agent is disabled and its tools refuse to run.
+- **Other agents** can use the tools too: a System Manager adds `erpnext_ai_assistant/<tool>` to any Flow agent.
+
+**Check Frappe Flow** on ERP AI Settings shows whether Flow is on the site, its models, whether the agent was added, and which model the panel uses.
+
+How one message travels through each system, with charts: [`docs/FLOW_COMPARISON.md`](docs/FLOW_COMPARISON.md).
+
+This integration is new. It was written against Flow's code in Frappe 16.63 and its tool definitions load with Flow's tool class, but it has not yet been run end to end on a live site with Flow. Try it on a test site first.
+
+## A spreadsheet in the chat
 
 You can attach a picture, CSV, Excel file, PDF, or text file up to 5 MB. The file stays private to you.
 
@@ -346,7 +399,7 @@ You can attach a picture, CSV, Excel file, PDF, or text file up to 5 MB. The fil
 | Numbers you can check | Count answers name what was counted; a model-written number is followed by a "Checked:" line built from the tool result |
 | Moderation | Abuse term scan → event → threshold block; work-only gate before the model |
 | Gaps | Unfinished turns are stored on **ERP AI Enhancement** for a later release. The model does not implement them |
-| LLM | OpenAI-compatible chat. The model chooses an allowlisted tool; the server checks permission and schema |
+| LLM | OpenAI-compatible chat, or a model connected in Frappe Flow. The model chooses an allowlisted tool; the server checks permission and schema |
 
 Permissions and Frappe roles always win. Guests cannot chat.
 
@@ -448,6 +501,7 @@ erpnext_ai_assistant/
 └── erpnext_ai_assistant/
     ├── hooks.py                   # includes the six panel files + one asset version
     ├── install.py                 # seeds settings, persona, skills, overlays
+    ├── flow_tools.py              # the tools and agent offered to Frappe Flow (v16.60+)
     ├── api/chat.py                # run / approve / reject / boot (state changes: POST only)
     ├── api/mcp.py                 # MCP endpoint: auth answer, JSON-RPC in and out
     ├── public/
@@ -559,6 +613,7 @@ The composer accepts images, CSV, XLSX, PDF, and plain text (5 MB). Files are st
 | [`docs/PANEL_REDESIGN_PLAN.md`](docs/PANEL_REDESIGN_PLAN.md) | The approved panel redesign: design, phases, reviews, progress |
 | [`docs/ARCHITECTURE_REVIEW.md`](docs/ARCHITECTURE_REVIEW.md) | Agent architecture best practice compared with this code |
 | [`docs/CHAT_DESIGN_RESEARCH.md`](docs/CHAT_DESIGN_RESEARCH.md) | How other in-app assistants design their chat |
+| [`docs/FLOW_COMPARISON.md`](docs/FLOW_COMPARISON.md) | Frappe Flow and this assistant: one message step by step, with charts |
 
 ```bash
 bench --site your.site run-tests --app erpnext_ai_assistant

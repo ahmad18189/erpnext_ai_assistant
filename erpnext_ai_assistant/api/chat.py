@@ -484,6 +484,12 @@ def bootstrap(route: str | None = None):
 		for r in (settings.overlay_pages or [])
 		if r.enabled
 	]
+	from erpnext_ai_assistant.services.llm.provider import model_route
+
+	try:
+		model = model_route(settings) or {}
+	except Exception:
+		model = {}
 	return {
 		"allowed": (not blocked) and bool(settings.enabled),
 		"blocked": blocked,
@@ -499,9 +505,9 @@ def bootstrap(route: str | None = None):
 		"overlay_pages": pages,
 		"app_routes": _app_routes(),
 		"work_only": bool(settings.work_only),
-		"provider": "openai",
-		"model": settings.model or "gpt-4o-mini",
-		"has_api_key": bool(settings.api_key or frappe.conf.get("erp_ai_openai_api_key")),
+		"provider": "flow" if model.get("source") == "flow" else "openai",
+		"model": model.get("model") or settings.model or "gpt-4o-mini",
+		"has_api_key": bool(model),
 		"has_erpnext": "erpnext" in set(frappe.get_installed_apps()),
 	}
 

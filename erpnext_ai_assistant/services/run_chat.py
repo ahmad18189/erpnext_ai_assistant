@@ -142,7 +142,7 @@ def run_chat(
 	from erpnext_ai_assistant.services import understand as und
 
 	understood = None
-	if und.wanted(settings, lang) and llm.get_openai_api_key(settings):
+	if und.wanted(settings, lang) and llm.has_model(settings):
 		step("understand", "فهم الطلب وترجمته", "Understand the Arabic", "understand", "running")
 		try:
 			understood = und.understand(message, recent_user, chat.name)
@@ -370,7 +370,7 @@ def run_chat(
 			gap_signals.extend(targeted.get("signals") or [])
 			download_files.extend(targeted.get("files") or [])
 			charts.extend(targeted.get("charts") or [])
-	if answer_from_tools is None and pending is None and settings.enabled and llm.get_openai_api_key(settings):
+	if answer_from_tools is None and pending is None and settings.enabled and llm.has_model(settings):
 		from erpnext_ai_assistant.services.tools.agent import run_tool_loop
 
 		try:

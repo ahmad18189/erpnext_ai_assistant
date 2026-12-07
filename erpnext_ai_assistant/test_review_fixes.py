@@ -108,7 +108,7 @@ class TestReviewFixes(IntegrationTestCase):
 
 	def test_check_key_without_key(self):
 		with patch.object(provider, "get_openai_api_key", return_value=None):
-			out = provider.check_key(frappe._dict(provider_base_url=None, model=None))
+			out = provider.check_key(frappe._dict(provider_base_url=None, model=None, model_source="Own API key"))
 		self.assertFalse(out["ok"])
 
 	# C4

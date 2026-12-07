@@ -238,6 +238,19 @@ def call_tool(params: dict, client: str = "MCP client") -> dict:
 	if name not in {spec["name"] for spec in tool_specs()}:
 		raise McpError(INVALID_PARAMS, f"Unknown tool: {name}")
 	count_call()
+	result = run_tool(name, args, client)
+	failed = isinstance(result, dict) and bool(result.get("error"))
+	text = json.dumps(result, ensure_ascii=False, default=str)
+	out = {"content": [{"type": "text", "text": text}], "isError": failed}
+	if isinstance(result, dict) and not failed:
+		out["structuredContent"] = json.loads(text)
+	return out
+
+
+def run_tool(name: str, args: dict, client: str, event: str = "mcp_tool") -> dict:
+	"""Run one assistant tool as the signed-in user and write its audit row. MCP and Frappe Flow share it.
+
+	A propose_write becomes a card in the user's "MCP requests" chat, named after the client that asked."""
 	lang = user_lang()
 	if name == "list_my_requests":
 		result = list_my_requests(args)
@@ -253,16 +266,11 @@ def call_tool(params: dict, client: str = "MCP client") -> dict:
 				"saved": False,
 				"next": "Ask the user to approve this card in Desk: assistant panel → History → " + MCP_CHAT_TITLE + ".",
 			}
-	_audit(name, args, result)
-	failed = isinstance(result, dict) and bool(result.get("error"))
-	text = json.dumps(result, ensure_ascii=False, default=str)
-	out = {"content": [{"type": "text", "text": text}], "isError": failed}
-	if isinstance(result, dict) and not failed:
-		out["structuredContent"] = json.loads(text)
-	return out
+	_audit(name, args, result, event)
+	return result
 
 
-def _audit(tool: str, args: dict, result: Any) -> None:
+def _audit(tool: str, args: dict, result: Any, event: str = "mcp_tool") -> None:
 	try:
 		from erpnext_ai_assistant.services.naming import as_title
 
@@ -270,8 +278,8 @@ def _audit(tool: str, args: dict, result: Any) -> None:
 		frappe.get_doc(
 			{
 				"doctype": "ERP AI Audit Log",
-				"title": as_title("ERP AI Audit Log", f"mcp {tool}"),
-				"event_type": "mcp_tool",
+				"title": as_title("ERP AI Audit Log", f"{'flow' if event == 'flow_tool' else 'mcp'} {tool}"),
+				"event_type": event,
 				"user": frappe.session.user,
 				"payload_json": json.dumps({"tool": tool, "arguments": args, "status": status}, ensure_ascii=False, default=str)[:4000],
 			}

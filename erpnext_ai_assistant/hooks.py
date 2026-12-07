@@ -59,6 +59,28 @@ doc_events = {
 	},
 }
 
+# Frappe Flow (Frappe ≥ 16.60) reads these on migrate; an older Frappe ignores them. See flow_tools.py.
+flow_tools = [
+	f"erpnext_ai_assistant.flow_tools.{name}"
+	for name in (
+		"describe_doctype",
+		"query_records",
+		"count_records",
+		"list_doctypes",
+		"list_installed_apps",
+		"list_modules",
+		"lookup_field",
+		"search_knowledge",
+		"search_manual",
+		"list_reports",
+		"describe_report",
+		"run_report",
+		"propose_write",
+		"list_my_requests",
+	)
+]
+flow_agents = ["erpnext_ai_assistant.flow_tools.agents"]
+
 scheduler_events = {
 	"daily": ["erpnext_ai_assistant.services.retention.run_daily"],
 }
