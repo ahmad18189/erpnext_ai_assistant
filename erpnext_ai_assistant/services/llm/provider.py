@@ -295,7 +295,9 @@ def _check_flow_model(model_name: str) -> dict:
 		return {"ok": True, "status": 200, "message": f"Frappe Flow's model {model_name} works."}
 	except Exception as exc:
 		code = getattr(exc, "status_code", None)
-		text = ALERT_TEXT.get(code) if code in ALERT_CODES else f"Frappe Flow's model {model_name} failed: {type(exc).__name__}"
+		# The provider's own words (no key in them), so "out of credit" is not hidden behind an error class name.
+		detail = " ".join(str(exc).split())[:300]
+		text = ALERT_TEXT.get(code) if code in ALERT_CODES else f"Frappe Flow's model {model_name} failed: {type(exc).__name__}. {detail}"
 		return {"ok": False, "status": code, "message": text}
 
 
