@@ -370,7 +370,7 @@ What to know:
 
 How one message travels through each system, with charts: [`docs/FLOW_COMPARISON.md`](docs/FLOW_COMPARISON.md).
 
-This integration is new. It was written against Flow's code in Frappe 16.63 and its tool definitions load with Flow's tool class, but it has not yet been run end to end on a live site with Flow. Try it on a test site first.
+This integration is new. It was tested on Frappe 16.63 with a stand-in model that returns scripted replies: the panel answering through a Flow model, a Flow chat calling the tools through the flow server, a change waiting as a card and saving only after Approve, and the setting turning the agent off. It has not yet been run with a real model provider, and the Flow screens were not checked by hand. Try it on a test site first.
 
 ## A spreadsheet in the chat
 
