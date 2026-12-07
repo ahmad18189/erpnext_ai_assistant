@@ -45,7 +45,7 @@ def wanted(settings, lang: str) -> bool:
 
 def understand(message: str, recent: list[str] | None = None, chat_id: str | None = None) -> dict | None:
 	key = "erp_ai_understand:" + hashlib.sha1((frappe.session.user + "\n" + message + "\n" + "\n".join((recent or [])[:2])).encode()).hexdigest()
-	cached = frappe.cache.get_value(key)
+	cached = frappe.cache.get_value(key, expires=True)
 	if cached:
 		try:
 			return json.loads(cached)

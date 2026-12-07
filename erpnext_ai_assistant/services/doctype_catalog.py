@@ -27,7 +27,7 @@ def clear_doctype_catalog(doc=None, method=None):
 def get_doctype_catalog(force: bool = False) -> list[dict]:
 	"""Return [{name, name_norm, labels}] for every non-child DocType on this site."""
 	if not force:
-		cached = frappe.cache().get_value(_cache_key())
+		cached = frappe.cache().get_value(_cache_key(), expires=True)
 		if cached:
 			return cached
 	rows = frappe.get_all(
