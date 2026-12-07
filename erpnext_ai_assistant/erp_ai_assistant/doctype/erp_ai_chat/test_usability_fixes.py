@@ -16,11 +16,19 @@ from erpnext_ai_assistant.services.writes import _check_record, resolve_write_ta
 TAG = "usab-" + frappe.generate_hash(length=6)
 
 
+class AdminCase(FrappeTestCase):
+	"""These tests create records as Administrator. Another test file may have left a different user signed in."""
+
+	def setUp(self):
+		super().setUp()
+		frappe.set_user("Administrator")
+
+
 def _todo(text: str, **extra) -> str:
 	return frappe.get_doc({"doctype": "ToDo", "description": f"{TAG} {text}", **extra}).insert().name
 
 
-class TestCountQueries(FrappeTestCase):
+class TestCountQueries(AdminCase):
 	"""Fix 1: aggregates go through get_list in the form this Frappe version accepts."""
 
 	def test_total_bounds_and_groups_run_for_real(self):
@@ -44,7 +52,7 @@ class TestCountQueries(FrappeTestCase):
 			self.assertEqual(targeting._agg("sum", "grand_total", "amount"), "sum(grand_total) as amount")
 
 
-class TestWriteTargets(FrappeTestCase):
+class TestWriteTargets(AdminCase):
 	"""Fix 2: a non-create card only points at a real record the user may change."""
 
 	def test_real_name_is_kept(self):
@@ -100,7 +108,7 @@ class TestWriteTargets(FrappeTestCase):
 		self.assertEqual(_action_name("اعتمد فاتورة المبيعات"), "submit")
 
 
-class TestLeaveDraft(FrappeTestCase):
+class TestLeaveDraft(AdminCase):
 	"""Fix 3: an unfinished create does not swallow the next message."""
 
 	draft = {"pending_intent": "create:Quotation", "collected": {}, "next_field": "naming_series"}
@@ -124,7 +132,7 @@ class TestLeaveDraft(FrappeTestCase):
 			self.assertIsNone(leave_draft(text, self.draft), text)
 
 
-class TestRightDocTypeAndFilters(FrappeTestCase):
+class TestRightDocTypeAndFilters(AdminCase):
 	"""Fix 15: the number belongs to the question that was asked."""
 
 	def test_phrases_grouping_and_party_words(self):
@@ -155,7 +163,7 @@ class TestRightDocTypeAndFilters(FrappeTestCase):
 		self.assertIn(["Sales Invoice", "outstanding_amount", ">", 0], filters)
 
 
-class TestFollowUps(FrappeTestCase):
+class TestFollowUps(AdminCase):
 	"""Fix 16: follow-ups point back at the previous answer."""
 
 	def test_refers_back(self):
@@ -167,7 +175,7 @@ class TestFollowUps(FrappeTestCase):
 			self.assertFalse(refers_back(text), text)
 
 
-class TestAutofill(FrappeTestCase):
+class TestAutofill(AdminCase):
 	"""Fix 4: system fields come from defaults; business values from the sentence or the user."""
 
 	def test_typed_defaults(self):
@@ -200,7 +208,7 @@ class TestAutofill(FrappeTestCase):
 		self.assertIsNone(sentence_date("2 laptops for Delta"))
 
 
-class TestCardText(FrappeTestCase):
+class TestCardText(AdminCase):
 	"""Fix 5: the card names the record and the change in plain words."""
 
 	def test_update_card_shows_before_and_after(self):
@@ -213,7 +221,7 @@ class TestCardText(FrappeTestCase):
 		self.assertNotIn("priority:", text)
 
 
-class TestFollowUps11(FrappeTestCase):
+class TestFollowUps11(AdminCase):
 	"""Fix 11 (first part): next-step buttons after a count, and "Show the list" lists the same records."""
 
 	def test_buttons_after_a_count_and_after_a_list(self):

@@ -91,6 +91,8 @@ class TestCrmDay(FrappeTestCase):
 		self.assertIn("أكثر", out["answer"])
 
 	def test_reminder_and_convert_wait_for_approval(self):
+		if not frappe.db.exists("DocType", "Yalla CRM Reminder"):
+			self.skipTest("Reminders need the Yalla CRM app's Yalla CRM Reminder DocType")
 		lead = _lead(f"ليلى{TAG}")
 		before_reminders = frappe.db.count("Yalla CRM Reminder")
 		before_deals = frappe.db.count("CRM Deal")

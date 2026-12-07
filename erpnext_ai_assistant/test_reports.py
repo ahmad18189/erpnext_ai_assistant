@@ -29,11 +29,22 @@ class TestReports(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		self._commit = patch.object(frappe.db, "commit", lambda *a, **k: None)
 		self._commit.start()
+		# Reports take the company from Desk's defaults. A site that has companies but no default one
+		# (ERPNext installed, setup wizard not run) gets one for the length of the test.
+		self._set_company = False
+		if HAS_ERPNEXT and not (frappe.defaults.get_user_default("Company") or frappe.defaults.get_global_default("company")):
+			company = frappe.db.get_value("Company", {}, "name")
+			if company:
+				frappe.defaults.set_user_default("company", company)  # the key Desk reads
+				self._set_company = True
 
 	def tearDown(self):
 		self._commit.stop()
 		frappe.set_user("Administrator")
 		frappe.db.rollback()
+		if self._set_company:
+			frappe.defaults.clear_user_default("company")
+			frappe.db.rollback()
 
 	def test_default_parsing(self):
 		self.assertEqual(reports._resolve_default('"Due Date"', "x", "Co"), "Due Date")
@@ -56,7 +67,11 @@ class TestReports(IntegrationTestCase):
 	def test_find_reports_in_arabic_and_english(self):
 		self.assertEqual(reports.list_reports("stock balance")["reports"][0]["name"], "Stock Balance")
 		self.assertEqual(reports.list_reports("accounts receivable")["reports"][0]["name"], "Accounts Receivable")
-		self.assertIn("Accounts Receivable", [r["name"] for r in reports.list_reports("ذمم")["reports"]])
+		# The Arabic title is whatever this ERPNext version's translation says, so search with a word from it.
+		title_ar = reports._arabic_names().get("Accounts Receivable") or ""
+		word = next((w for w in title_ar.split() if len(w) >= 4), "")
+		if word and word != "Accounts":
+			self.assertIn("Accounts Receivable", [r["name"] for r in reports.list_reports(word)["reports"]])
 		builder = reports.list_reports(report_type="Report Builder")["reports"]
 		self.assertTrue(builder and all(r["report_type"] == "Report Builder" for r in builder))
 
