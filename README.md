@@ -208,7 +208,7 @@ Write with your Frappe version, the question you asked, and what the assistant r
 
 ## Install
 
-Frappe v16. ERPNext, HR, and CRM are optional.
+Frappe v16. ERPNext, HR, and CRM are optional. On Frappe v15, install the `version-15` branch instead: `bench get-app --branch version-15 https://github.com/ahmad18189/erpnext_ai_assistant.git`. It has the same features except Frappe Flow, which needs Frappe v16.60 or later.
 
 ```bash
 cd /path/to/frappe-bench
