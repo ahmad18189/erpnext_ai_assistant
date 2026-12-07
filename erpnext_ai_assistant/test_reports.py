@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import frappe
-from frappe.tests import IntegrationTestCase
+from frappe.tests.utils import FrappeTestCase as IntegrationTestCase  # Frappe 15 name
 
 from erpnext_ai_assistant.services import mcp, reports
 from erpnext_ai_assistant.services.tools import agent

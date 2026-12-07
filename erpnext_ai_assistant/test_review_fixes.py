@@ -7,7 +7,7 @@ from datetime import date
 from unittest.mock import patch
 
 import frappe
-from frappe.tests import IntegrationTestCase
+from frappe.tests.utils import FrappeTestCase as IntegrationTestCase  # Frappe 15 name
 
 from erpnext_ai_assistant.services import retention
 from erpnext_ai_assistant.services.llm import provider

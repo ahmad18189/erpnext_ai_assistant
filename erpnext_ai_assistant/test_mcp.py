@@ -7,7 +7,7 @@ Runs in-process and rolls back everything it writes (safe on a site with real da
 from unittest.mock import patch
 
 import frappe
-from frappe.tests import IntegrationTestCase
+from frappe.tests.utils import FrappeTestCase as IntegrationTestCase  # Frappe 15 name
 
 from erpnext_ai_assistant.services import mcp
 

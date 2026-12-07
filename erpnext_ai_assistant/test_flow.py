@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
-from frappe.tests import IntegrationTestCase
+from frappe.tests.utils import FrappeTestCase as IntegrationTestCase  # Frappe 15 name
 
 from erpnext_ai_assistant import flow_tools, hooks
 from erpnext_ai_assistant.services import flow as bridge

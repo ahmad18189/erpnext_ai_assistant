@@ -1,7 +1,7 @@
 """Fixes found while testing with a real model on 7 December 2026."""
 
 import frappe
-from frappe.tests import IntegrationTestCase
+from frappe.tests.utils import FrappeTestCase as IntegrationTestCase  # Frappe 15 name
 
 from erpnext_ai_assistant.services import targeting
 from erpnext_ai_assistant.services.moderation.work_gate import is_work_related
