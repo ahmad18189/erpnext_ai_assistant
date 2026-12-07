@@ -16,7 +16,7 @@ from typing import Any
 
 import frappe
 
-AGENT_NAME = "erpnext_ai_assistant/assistant"
+AGENT_NAME = "erpnext_ai_assistant/ERP Assistant"  # Flow shows the part after the slash
 
 
 def available() -> bool:

@@ -48,6 +48,9 @@ class TestOfficeScope(FrappeTestCase):
 		frappe.flags.erp_ai_office = None
 		frappe.flags.erp_ai_context = None
 		frappe.set_user("Administrator")
+		# Each test owns one skill for ROUTE. A skill left by an earlier test (the broken-policy one
+		# included) would match the same route and could be picked instead.
+		frappe.delete_doc("ERP AI Skill", self.skill.name, force=True, ignore_permissions=True)
 
 	def test_reads_are_clamped_to_the_outbound_fields(self):
 		office_scope.activate(ROUTE, {})

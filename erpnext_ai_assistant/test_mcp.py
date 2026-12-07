@@ -113,6 +113,10 @@ class TestMcp(IntegrationTestCase):
 	def test_propose_write_waits_for_approve_in_the_mcp_chat(self):
 		with patch.object(mcp, "_settings", return_value=settings()):
 			before = frappe.db.count("ToDo")
+			from erpnext_ai_assistant.api.chat import pending_cards
+
+			# Cards already waiting on this site (a real one, or an earlier manual test) are not this test's.
+			waiting = len(pending_cards(mcp.mcp_chat("en")))
 			out = mcp.call_tool(
 				{"name": "propose_write", "arguments": {"doctype": "ToDo", "action": "create", "values": {"description": "MCP test todo"}}},
 				client="Claude Code",
@@ -128,9 +132,7 @@ class TestMcp(IntegrationTestCase):
 			# The same chat is reused, and the panel can show the card again.
 			again = mcp.call_tool({"name": "propose_write", "arguments": {"doctype": "ToDo", "action": "create", "values": {"description": "second"}}})
 			self.assertEqual(frappe.db.get_value("ERP AI Pending Action", again["structuredContent"]["pending_action"], "chat"), chat.name)
-			from erpnext_ai_assistant.api.chat import pending_cards
-
-			self.assertEqual(len(pending_cards(chat.name)), 2)
+			self.assertEqual(len(pending_cards(chat.name)), waiting + 2)
 			listed = mcp.call_tool({"name": "list_my_requests", "arguments": {"status": "pending"}})["structuredContent"]
 			self.assertEqual({r["name"] for r in listed["requests"]} >= {card.name}, True)
 			self.assertTrue(frappe.db.exists("ERP AI Audit Log", {"event_type": "mcp_tool", "payload_json": ["like", "%propose_write%"]}))

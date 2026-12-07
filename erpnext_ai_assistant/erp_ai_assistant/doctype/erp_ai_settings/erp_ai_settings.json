@@ -368,7 +368,7 @@
    "fieldtype": "Check",
    "label": "Offer the Assistant in Frappe Flow",
    "default": "1",
-   "description": "Adds the agent erpnext_ai_assistant/assistant and this app's tools to Flow on the next bench migrate. Tools run as the person chatting. A change is only prepared: it waits for Approve in the panel under History → MCP requests. Also needs Allow Pending Writes."
+   "description": "Adds the agent ERP Assistant and this app's tools to Flow on the next bench migrate. Tools run as the person chatting. A change is only prepared: it waits for Approve in the panel under History → MCP requests. Also needs Allow Pending Writes."
   },
   {
    "fieldname": "tab_retention",

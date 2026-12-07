@@ -152,7 +152,7 @@ def agents() -> list:
 	tools = [globals()[name] for name in active_names() if name in TOOL_NAMES]
 	return [
 		Agent(
-			name="assistant",
+			name="ERP Assistant",
 			model=wanted if wanted in models else models[0],
 			description="Arabic and English answers from this site's records and reports. Changes wait for Approve.",
 			instructions=INSTRUCTIONS,

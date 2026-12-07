@@ -88,7 +88,7 @@ flowchart LR
     P -- no own key, or Flow chosen --> FM
     FL --> FM
     P --> T
-    FL -- agent erpnext_ai_assistant/assistant --> T
+    FL -- agent ERP Assistant --> T
     MC --> T
     T -- reads as the user --> DB
     T -- a change --> C
@@ -120,7 +120,7 @@ flowchart LR
 | | Before | With Flow on the site |
 |---|---|---|
 | Model for the panel | Its own key only | Its own key, or any model connected in Flow |
-| Using the assistant from Flow | Not possible | Pick the agent `erpnext_ai_assistant/assistant` in a Flow chat |
+| Using the assistant from Flow | Not possible | Pick the agent **ERP Assistant** in a Flow chat |
 | A change asked for in Flow | Flow's own tools, under Flow's approval mode | The assistant's `propose_write`: a card that waits for Approve in the panel |
 | Audit | Panel and MCP calls | Also one `flow_tool` row per tool call from Flow |
 

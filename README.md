@@ -80,7 +80,7 @@ You bring an OpenAI-compatible key and keep it in ERP AI Settings. On Frappe v16
 |---|---|---|
 | **The panel in Desk** | Everyone who signs in to Desk | Click the assistant button on any Desk or app page. Type or paste in Arabic or English, attach a file, press Approve on a card. |
 | **Claude, ChatGPT, Cursor and other MCP clients** | People who already work in an AI app, and developers | Connect the app to `https://<your site>/api/method/erpnext_ai_assistant.api.mcp.handle`. The AI app uses the same tools as the panel, as you, and any change waits for Approve in the panel. See [Connect over MCP](#connect-over-mcp-claude-chatgpt-cursor). |
-| **Frappe Flow** (Frappe v16.60+) | Teams that already chat in Flow | Pick the agent `erpnext_ai_assistant/assistant` in a Flow chat. It uses the same tools as the panel, as you, and any change waits for Approve in the panel. See [Frappe Flow](#frappe-flow). |
+| **Frappe Flow** (Frappe v16.60+) | Teams that already chat in Flow | Pick the agent **ERP Assistant** in a Flow chat. It uses the same tools as the panel, as you, and any change waits for Approve in the panel. See [Frappe Flow](#frappe-flow). |
 | **The HTTP API** | Your own scripts, bots and apps | `POST /api/method/erpnext_ai_assistant.api.chat.run` with `message`, using a Frappe API key. See [API surface](#api-surface-session-user). |
 
 All four run as the signed-in user, with that user's roles. None of them can save a record without the person pressing Approve.
@@ -333,7 +333,7 @@ Frappe Flow is the AI assistant built into Frappe from v16.60. This app works wi
 | With Flow on the site | What you get |
 |---|---|
 | **The panel uses Flow's models** | No second API key. The panel can answer through any chat model connected in Flow (Anthropic, OpenAI, Gemini, an OpenAI-compatible server, and the others Flow supports). |
-| **Flow uses the assistant's tools** | An agent named `erpnext_ai_assistant/assistant` appears in Flow, with the same tools as the panel and the MCP server: Arabic matching, counts, lists, the site's reports, and `propose_write`. |
+| **Flow uses the assistant's tools** | An agent named **ERP Assistant** appears in Flow's agent picker (its full name is `erpnext_ai_assistant/ERP Assistant`), with the same tools as the panel and the MCP server: Arabic matching, counts, lists, the site's reports, and `propose_write`. |
 
 The panel keeps working from its own chats either way. Its fixed rules, the abuse filter, the work-only gate, the daily call cap and the audit log apply whichever model answers.
 
@@ -355,7 +355,7 @@ A System Manager picks the model here for everyone who uses the panel, so panel 
 
 1. Connect a model in Flow (open `/flow` as a System Manager).
 2. Keep **Offer the Assistant in Frappe Flow** ticked (the default), then run `bench --site your.site migrate`. Flow adds the agent and the tools on migrate.
-3. In a Flow chat, pick the agent `erpnext_ai_assistant/assistant`.
+3. In a Flow chat, open the agent picker and choose **ERP Assistant**.
 
 What to know:
 
@@ -368,9 +368,15 @@ What to know:
 
 **Check Frappe Flow** on ERP AI Settings shows whether Flow is on the site, its models, whether the agent was added, and which model the panel uses.
 
+<img src="docs/images/flow-check.png" alt="ERP AI Settings on the Frappe Flow tab, with the Check Frappe Flow result: a connected model, the Flow agent, and the model the panel uses" width="720">
+
+A change asked for in a Flow chat, waiting in the panel for Approve:
+
+<img src="docs/images/flow-card-in-panel.png" alt="The assistant panel in Desk showing requests marked Frappe Flow and a Confirm write card with Reject and Approve" width="720">
+
 How one message travels through each system, with charts: [`docs/FLOW_COMPARISON.md`](docs/FLOW_COMPARISON.md).
 
-This integration is new. It was tested on Frappe 16.63 on 7 December 2026, with a stand-in model and then with OpenAI `gpt-4o-mini` connected in Flow: the panel answering through a Flow model, a Flow chat calling the tools through the flow server in Arabic and English, a change waiting as a card and saving only after Approve, and the setting turning the agent off. The Flow screens were not checked by hand, and other providers were not tried. Try it on a test site first.
+This integration is new. It was tested on Frappe 16.63 on 7 December 2026, with a stand-in model and with OpenAI `gpt-4o-mini` connected in Flow: the panel answering through a Flow model, a Flow chat calling the tools through the flow server in Arabic and English, a change waiting as a card and saving only after Approve, and the setting turning the agent off. The settings tab, the agent picker and chat in Flow, and the card in the panel were also checked in a browser. Other providers were not tried. Try it on a test site first.
 
 ## A spreadsheet in the chat
 

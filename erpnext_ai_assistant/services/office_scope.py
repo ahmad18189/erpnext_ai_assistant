@@ -167,7 +167,8 @@ def _matching_skill(route: str | None, ctx: dict):
 		"ERP AI Skill",
 		filters={"enabled": 1},
 		fields=["name", "routes", "doctypes", "description"],
-		order_by="priority asc",
+		# Same priority: the oldest skill wins, every time. Without a tie-break the database picks.
+		order_by="priority asc, creation asc, name asc",
 	)
 	doctype = ctx.get("doctype") or ""
 	for row in rows:
