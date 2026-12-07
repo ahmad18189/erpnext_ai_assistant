@@ -1,6 +1,6 @@
 # The ERPNext-AI-Assistant
 
-[![Frappe](https://img.shields.io/badge/Frappe-v16-0089FF)](https://frappeframework.com)
+[![Frappe](https://img.shields.io/badge/Frappe-v15-0089FF)](https://frappeframework.com)
 [![ERPNext](https://img.shields.io/badge/ERPNext-optional-2E7D32)](https://erpnext.com)
 [![Arabic](https://img.shields.io/badge/Arabic-and%20English-0F766E)](#what-you-can-do-today)
 [![License: MIT](https://img.shields.io/badge/License-MIT-111827)](license.txt)
@@ -208,11 +208,13 @@ Write with your Frappe version, the question you asked, and what the assistant r
 
 ## Install
 
-Frappe v16. ERPNext, HR, and CRM are optional. On Frappe v15, install the `version-15` branch instead: `bench get-app --branch version-15 https://github.com/ahmad18189/erpnext_ai_assistant.git`. It has the same features except Frappe Flow, which needs Frappe v16.60 or later.
+Frappe v15: this is the `version-15` branch. For Frappe v16 use the `main` branch. ERPNext, HR, and CRM are optional.
+
+Tested on 7 December 2026 on Frappe 15.130 with ERPNext 15 and Frappe CRM: all 152 tests pass (3 skipped), and the panel was checked in a browser. Frappe Flow needs Frappe v16.60 or later, so on this branch the Frappe Flow settings do nothing and the panel uses your own API key.
 
 ```bash
 cd /path/to/frappe-bench
-bench get-app https://github.com/ahmad18189/erpnext_ai_assistant.git
+bench get-app --branch version-15 https://github.com/ahmad18189/erpnext_ai_assistant.git
 bench --site your.site install-app erpnext_ai_assistant
 bench --site your.site migrate
 bench build --app erpnext_ai_assistant
