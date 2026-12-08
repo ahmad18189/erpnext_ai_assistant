@@ -151,6 +151,8 @@ A companion for the Frappe site a company already runs: ask in the language you 
 
 The full ranked list is in [docs/REVIEW_2026-12-01.md](docs/REVIEW_2026-12-01.md).
 
+Want to help build it? See [Contributing](#contributing).
+
 ## The open-source assistants beside this one
 
 Thank you to the people building chat for Frappe and ERPNext in the open. [ChangAI](https://github.com/ERPGulf/changai), [Frappe Assistant Core](https://github.com/buildswithpaul/Frappe_Assistant_Core), [Frappe AI](https://github.com/vyogotech/frappe_ai), and [LazyChat](https://github.com/soumyasethy/lazychat-erpnext) are real projects, with real maintainers, and this app is glad they exist. Try them. File an issue. Translate a screen. Send a pull request to the one you use. A fix in any of these projects makes the whole community better.
@@ -624,6 +626,12 @@ The composer accepts images, CSV, XLSX, PDF, and plain text (5 MB). Files are st
 ```bash
 bench --site your.site run-tests --app erpnext_ai_assistant
 ```
+
+## Contributing
+
+Contributions are welcome, with or without code. Start with a [good first issue](https://github.com/ahmad18189/erpnext_ai_assistant/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22), or see everything marked [help wanted](https://github.com/ahmad18189/erpnext_ai_assistant/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22).
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up a test site, run the tests, and the rules every change must keep.
 
 ## License
 
